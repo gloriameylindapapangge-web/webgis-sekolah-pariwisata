@@ -201,10 +201,21 @@ function applyCategoryToMap() {
 }
 
 function updateStats() {
-    const count = name => allFeatures.filter(f => f.properties._kat === name).length;
-    document.getElementById("countSekolah").textContent = count("Sekolah");
-    document.getElementById("countPariwisata").textContent = count("Pariwisata");
-    document.getElementById("countTotal").textContent = allFeatures.length;
+    const count = name => allFeatures.filter(f => f.properties.kat === name).length;
+
+    const jumlahSekolah = count("Sekolah");
+    const jumlahPariwisata = count("Pariwisata");
+    const jumlahTotal = allFeatures.length;
+
+    // Ringkasan data lama
+    document.getElementById("countSekolah").textContent = jumlahSekolah;
+    document.getElementById("countPariwisata").textContent = jumlahPariwisata;
+    document.getElementById("countTotal").textContent = jumlahTotal;
+
+    // Kartu statistik baru
+    document.getElementById("cardCountSekolah").textContent = jumlahSekolah;
+    document.getElementById("cardCountPariwisata").textContent = jumlahPariwisata;
+    document.getElementById("cardCountTotal").textContent = jumlahTotal;
 }
 
 // ---------- Memuat data GeoJSON utama ----------
