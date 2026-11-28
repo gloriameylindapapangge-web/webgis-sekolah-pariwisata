@@ -201,21 +201,25 @@ function applyCategoryToMap() {
 }
 
 function updateStats() {
-    const count = name => allFeatures.filter(f => f.properties.kat === name).length;
+    const countSekolah = allFeatures.filter(f =>
+        ["Sekolah", "Pendidikan"].includes(f.properties.kat)
+    ).length;
 
-    const jumlahSekolah = count("Sekolah");
-    const jumlahPariwisata = count("Pariwisata");
-    const jumlahTotal = allFeatures.length;
+    const countPariwisata = allFeatures.filter(f =>
+        f.properties.kat === "Pariwisata"
+    ).length;
 
-    // Ringkasan data lama
-    document.getElementById("countSekolah").textContent = jumlahSekolah;
-    document.getElementById("countPariwisata").textContent = jumlahPariwisata;
-    document.getElementById("countTotal").textContent = jumlahTotal;
+    const countTotal = allFeatures.length;
 
-    // Kartu statistik baru
-    document.getElementById("cardCountSekolah").textContent = jumlahSekolah;
-    document.getElementById("cardCountPariwisata").textContent = jumlahPariwisata;
-    document.getElementById("cardCountTotal").textContent = jumlahTotal;
+    // Ringkasan data
+    document.getElementById("countSekolah").textContent = countSekolah;
+    document.getElementById("countPariwisata").textContent = countPariwisata;
+    document.getElementById("countTotal").textContent = countTotal;
+
+    // Kartu statistik interaktif
+    document.getElementById("cardCountSekolah").textContent = countSekolah;
+    document.getElementById("cardCountPariwisata").textContent = countPariwisata;
+    document.getElementById("cardCountTotal").textContent = countTotal;
 }
 
 // ---------- Memuat data GeoJSON utama ----------
