@@ -223,11 +223,57 @@ fetch(CONFIG.dataUrl)
         return response.json();
     })
     .then(data => {
-        const features = (data.features || []);
-        allFeatures = features.filter(isValidPoint);
-        allFeatures.forEach(f => {
-            f.properties._kat = normalizeCategory(f.properties[CONFIG.fieldKategori]);
-        });
+    const features = (data.features || []);
+    allFeatures = features.filter(isValidPoint);
+
+    // DEBUG: melihat struktur data GeoJSON
+    console.log("Jumlah fitur:", allFeatures.length);
+    console.log("Contoh properties:", allFeatures[0]?.properties);
+    console.log(
+        "Semua nama kolom:",
+        Object.keys(allFeatures[0]?.properties || {})
+    );
+    console.table(
+        allFeatures.slice(0, 10).map(f => f.properties)
+    );
+
+    // Membaca dan mengelompokkan kategori setiap fitur
+    allFeatures.forEach(feature => {
+        const p = feature.properties || {};
+
+        const rawCategory = pick(
+            p,
+            "Kategori",
+            "KATEGORI",
+            "kategori",
+            "Kategor",
+            "KATEGOR",
+            "Category",
+            "category",
+            "Jenis",
+            "jenis"
+        );
+
+        const value = String(rawCategory || "")
+            .trim()
+            .toLowerCase();
+
+        if (
+            value.includes("pendidikan") ||
+            value.includes("sekolah") ||
+            value.includes("education")
+        ) {
+            p._kat = "Sekolah";
+        } else if (
+            value.includes("pariwisata") ||
+            value.includes("wisata") ||
+            value.includes("tourism")
+        ) {
+            p._kat = "Pariwisata";
+        } else {
+            p._kat = "Lainnya";
+        }
+    });
 
         const skipped = features.length - allFeatures.length;
         if (skipped > 0) {
