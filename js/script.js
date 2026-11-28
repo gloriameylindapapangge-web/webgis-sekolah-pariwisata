@@ -291,27 +291,41 @@ fetch(CONFIG.dataUrl)
         return response.json();
     })
     .then(data => {
-        const features = (data.features || []);
-        allFeatures = features.filter(isValidPoint);
-        allFeatures.forEach(f => {
-    const p = f.properties || {};
+    const features = (data.features || []);
+    allFeatures = features.filter(isValidPoint);
 
-    // Membaca kategori dari beberapa kemungkinan nama kolom
-    const rawCategory = pick(
-        p,
-        "Kategori",
-        "KATEGORI",
-        "kategori",
-        "Kategor",
-        "KATEGOR",
-        "Category",
-        "category",
-        "Jenis",
-        "jenis"
+    // DEBUG: melihat struktur data GeoJSON
+    console.log("Jumlah fitur:", allFeatures.length);
+    console.log("Contoh properties:", allFeatures[0]?.properties);
+    console.log(
+        "Semua nama kolom:",
+        Object.keys(allFeatures[0]?.properties || {})
+    );
+    console.table(
+        allFeatures.slice(0, 10).map(f => f.properties)
     );
 
-    // Normalisasi kategori agar konsisten
-    const value = String(rawCategory || "").trim().toLowerCase();
+    // Membaca dan mengelompokkan kategori setiap fitur
+    
+allFeatures.forEach(feature => {
+    if (!feature.properties) {
+        feature.properties = {};
+    }
+
+    const p = feature.properties;
+
+    // Cari kolom kategori secara otomatis
+    const categoryKey = Object.keys(p).find(key =>
+        /kategori|category|jenis/i.test(key)
+    );
+
+    const rawCategory = categoryKey
+        ? p[categoryKey]
+        : null;
+
+    const value = String(rawCategory || "")
+        .trim()
+        .toLowerCase();
 
     if (
         value.includes("pendidikan") ||
@@ -329,6 +343,20 @@ fetch(CONFIG.dataUrl)
         p._kat = "Lainnya";
     }
 });
+
+// Tampilkan hasil pengelompokan di Console
+console.log("Jumlah Sekolah:",
+    allFeatures.filter(f => f.properties._kat === "Sekolah").length
+);
+
+console.log("Jumlah Pariwisata:",
+    allFeatures.filter(f => f.properties._kat === "Pariwisata").length
+);
+
+console.log("Jumlah Lainnya:",
+    allFeatures.filter(f => f.properties._kat === "Lainnya").length
+);
+
         const skipped = features.length - allFeatures.length;
         if (skipped > 0) {
             showNotice(skipped + " fitur dilewati karena bukan titik (Point) atau koordinatnya tidak valid.");
