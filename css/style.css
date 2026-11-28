@@ -335,3 +335,182 @@ body {
         font-size: 0.78rem;
     }
 }
+
+/* =========================================
+   MODERN UI/UX - HEADER
+   ========================================= */
+
+.app-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 16px 24px;
+    background: linear-gradient(135deg, #1e3a8a, #2563eb);
+    color: #ffffff;
+    box-shadow: 0 4px 15px rgba(30, 58, 138, 0.18);
+    position: relative;
+    z-index: 1000;
+}
+
+.app-header__text {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.app-logo {
+    width: 48px;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255,255,255,0.15);
+    border-radius: 14px;
+    font-size: 25px;
+}
+
+.app-header h1 {
+    font-size: 1.35rem;
+    font-weight: 700;
+}
+
+.app-header p {
+    font-size: 0.85rem;
+    margin-top: 4px;
+    opacity: 0.85;
+}
+
+.header-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.header-btn {
+    padding: 10px 14px;
+    border: 1px solid rgba(255,255,255,0.25);
+    border-radius: 10px;
+    background: rgba(255,255,255,0.12);
+    color: white;
+    cursor: pointer;
+    font-size: 14px;
+    transition: 0.2s;
+}
+
+.header-btn:hover {
+    background: rgba(255,255,255,0.25);
+    transform: translateY(-1px);
+}
+
+.panel-toggle {
+    display: block;
+}
+
+/* =========================================
+   DARK MODE
+   ========================================= */
+
+body.dark-mode {
+    --color-bg: #111827;
+    --color-card: #1f2937;
+    --color-text: #f3f4f6;
+    --color-muted: #9ca3af;
+}
+
+body.dark-mode .app-header {
+    background: linear-gradient(135deg, #111827, #1e293b);
+}
+
+body.dark-mode .side-panel {
+    background: #111827;
+    border-color: #374151;
+}
+
+body.dark-mode .card {
+    background: #1f2937;
+    color: #f3f4f6;
+    border: 1px solid #374151;
+}
+
+body.dark-mode .card h2 {
+    color: #93c5fd;
+}
+
+body.dark-mode .card p {
+    color: #d1d5db;
+}
+
+body.dark-mode .search-input {
+    background: #374151;
+    color: #ffffff;
+    border-color: #4b5563;
+}
+
+body.dark-mode .search-input::placeholder {
+    color: #9ca3af;
+}
+
+body.dark-mode .filter-option span {
+    border-color: #4b5563;
+    color: #f3f4f6;
+}
+
+body.dark-mode .filter-option input:checked + span {
+    background: #2563eb;
+    color: #ffffff;
+}
+
+body.dark-mode .btn {
+    background: #2563eb;
+}
+
+body.dark-mode .btn:hover {
+    background: #1d4ed8;
+}
+
+body.dark-mode .app-footer {
+    background: #030712;
+}
+
+body.dark-mode .legend {
+    background: #1f2937;
+    color: #f3f4f6;
+}
+
+body.dark-mode .popup {
+    color: #1f2937;
+}
+
+/* =========================================
+   RESPONSIVE HEADER
+   ========================================= */
+
+@media (max-width: 768px) {
+
+    .app-header {
+        padding: 12px 14px;
+    }
+
+    .app-header__text {
+        gap: 8px;
+    }
+
+    .app-logo {
+        width: 38px;
+        height: 38px;
+        font-size: 20px;
+    }
+
+    .app-header h1 {
+        font-size: 1rem;
+    }
+
+    .header-btn {
+        padding: 8px 10px;
+    }
+
+    .header-actions {
+        gap: 6px;
+    }
+}
