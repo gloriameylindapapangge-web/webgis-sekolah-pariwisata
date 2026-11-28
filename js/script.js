@@ -367,3 +367,53 @@ if (window.innerWidth <= 768) {
 }
 
 window.addEventListener("resize", () => map.invalidateSize());
+
+// ==========================
+// DARK MODE
+// ==========================
+
+const darkModeToggle = document.getElementById("darkModeToggle");
+
+// Basemap untuk Dark Mode
+const darkMap = L.tileLayer(
+    "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
+    {
+        attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+        subdomains: "abcd",
+        maxZoom: 19
+    }
+);
+
+// Fungsi mengaktifkan dan menonaktifkan Dark Mode
+function setDarkMode(enabled) {
+    document.body.classList.toggle("dark-mode", enabled);
+
+    if (enabled) {
+        map.removeLayer(osm);
+        darkMap.addTo(map);
+        darkModeToggle.textContent = "☀️ Light Mode";
+    } else {
+        map.removeLayer(darkMap);
+        osm.addTo(map);
+        darkModeToggle.textContent = "🌙 Dark Mode";
+    }
+
+    localStorage.setItem("darkMode", enabled);
+}
+
+// Tombol Dark Mode
+if (darkModeToggle) {
+    darkModeToggle.addEventListener("click", () => {
+        const isDark = document.body.classList.contains("dark-mode");
+        setDarkMode(!isDark);
+    });
+}
+
+// Memeriksa tema yang tersimpan
+const savedTheme = localStorage.getItem("darkMode");
+
+if (savedTheme === "true") {
+    setDarkMode(true);
+} else {
+    setDarkMode(false);
+}
