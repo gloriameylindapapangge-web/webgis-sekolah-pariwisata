@@ -12,14 +12,26 @@
 <body>
 
     <header class="app-header">
-        <div class="app-header__text">
-            <h1>WebGIS Sekolah dan Pariwisata</h1>
-            <p>Informasi persebaran sekolah dan objek pariwisata</p>
+    <div class="app-header__text">
+        <div class="app-logo">🗺️</div>
+
+        <div>
+            <h1>WebGIS Sekolah & Pariwisata</h1>
+            <p>Kota Kotamobagu, Sulawesi Utara</p>
         </div>
-        <button id="panelToggle" class="panel-toggle" type="button" aria-expanded="true" aria-controls="sidePanel">
-            Panel
+    </div>
+
+    <div class="header-actions">
+        <button id="darkModeToggle" class="header-btn" type="button" title="Aktifkan Dark Mode">
+            🌙
         </button>
-    </header>
+
+        <button id="panelToggle" class="header-btn panel-toggle" type="button"
+            aria-expanded="true" aria-controls="sidePanel">
+            ☰ Panel
+        </button>
+    </div>
+</header>
 
     <main class="app-main">
         <aside id="sidePanel" class="side-panel">
