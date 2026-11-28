@@ -14,8 +14,25 @@ const CONFIG = {
 
 // Data memakai Kategori "Pendidikan"; di aplikasi ditampilkan sebagai "Sekolah"
 function normalizeCategory(raw) {
-    if (raw === "Pendidikan" || raw === "Sekolah") return "Sekolah";
-    return raw;
+    if (!raw) return "Lainnya";
+
+    const value = String(raw).trim().toLowerCase();
+
+    if (
+        value === "pendidikan" ||
+        value === "sekolah"
+    ) {
+        return "Sekolah";
+    }
+
+    if (
+        value === "pariwisata" ||
+        value === "wisata"
+    ) {
+        return "Pariwisata";
+    }
+
+    return "Lainnya";
 }
 
 // Ambil nilai dari beberapa kemungkinan nama field
@@ -201,25 +218,61 @@ function applyCategoryToMap() {
 }
 
 function updateStats() {
-    const countSekolah = allFeatures.filter(f =>
-        ["Sekolah", "Pendidikan"].includes(f.properties.kat)
+    // Hitung jumlah objek berdasarkan kategori
+    const jumlahSekolah = allFeatures.filter(
+        f => f.properties._kat === "Sekolah"
     ).length;
 
-    const countPariwisata = allFeatures.filter(f =>
-        f.properties.kat === "Pariwisata"
+    const jumlahPariwisata = allFeatures.filter(
+        f => f.properties._kat === "Pariwisata"
     ).length;
 
-    const countTotal = allFeatures.length;
+    const jumlahTotal = allFeatures.length;
 
-    // Ringkasan data
-    document.getElementById("countSekolah").textContent = countSekolah;
-    document.getElementById("countPariwisata").textContent = countPariwisata;
-    document.getElementById("countTotal").textContent = countTotal;
+    // Update statistik pada kartu
+    const cardSekolah = document.getElementById("cardCountSekolah");
+    const cardPariwisata = document.getElementById("cardCountPariwisata");
+    const cardTotal = document.getElementById("cardCountTotal");
 
-    // Kartu statistik interaktif
-    document.getElementById("cardCountSekolah").textContent = countSekolah;
-    document.getElementById("cardCountPariwisata").textContent = countPariwisata;
-    document.getElementById("cardCountTotal").textContent = countTotal;
+    if (cardSekolah) cardSekolah.textContent = jumlahSekolah;
+    if (cardPariwisata) cardPariwisata.textContent = jumlahPariwisata;
+    if (cardTotal) cardTotal.textContent = jumlahTotal;
+
+    // Update statistik pada ringkasan panel
+    const countSekolah = document.getElementById("countSekolah");
+    const countPariwisata = document.getElementById("countPariwisata");
+    const countTotal = document.getElementById("countTotal");
+
+    if (countSekolah) countSekolah.textContent = jumlahSekolah;
+    if (countPariwisata) countPariwisata.textContent = jumlahPariwisata;
+    if (countTotal) countTotal.textContent = jumlahTotal;
+
+    // Hitung jumlah objek yang tampil sesuai filter dan pencarian
+    const query = searchText.trim().toLowerCase();
+
+    const filteredFeatures = allFeatures.filter(feature => {
+        const p = feature.properties;
+        const kategori = p._kat;
+
+        const matchCategory =
+            currentCategory === "Semua" ||
+            kategori === currentCategory;
+
+        const nama = String(
+            pick(p, "Nama_Objek", "NAMA_OBJ") || ""
+        ).toLowerCase();
+
+        const matchSearch =
+            query === "" || nama.includes(query);
+
+        return matchCategory && matchSearch;
+    });
+
+    const visibleCount = document.getElementById("countVisible");
+
+    if (visibleCount) {
+        visibleCount.textContent = filteredFeatures.length;
+    }
 }
 
 // ---------- Memuat data GeoJSON utama ----------
@@ -241,9 +294,41 @@ fetch(CONFIG.dataUrl)
         const features = (data.features || []);
         allFeatures = features.filter(isValidPoint);
         allFeatures.forEach(f => {
-            f.properties._kat = normalizeCategory(f.properties[CONFIG.fieldKategori]);
-        });
+    const p = f.properties || {};
 
+    // Membaca kategori dari beberapa kemungkinan nama kolom
+    const rawCategory = pick(
+        p,
+        "Kategori",
+        "KATEGORI",
+        "kategori",
+        "Kategor",
+        "KATEGOR",
+        "Category",
+        "category",
+        "Jenis",
+        "jenis"
+    );
+
+    // Normalisasi kategori agar konsisten
+    const value = String(rawCategory || "").trim().toLowerCase();
+
+    if (
+        value.includes("pendidikan") ||
+        value.includes("sekolah") ||
+        value.includes("education")
+    ) {
+        p._kat = "Sekolah";
+    } else if (
+        value.includes("pariwisata") ||
+        value.includes("wisata") ||
+        value.includes("tourism")
+    ) {
+        p._kat = "Pariwisata";
+    } else {
+        p._kat = "Lainnya";
+    }
+});
         const skipped = features.length - allFeatures.length;
         if (skipped > 0) {
             showNotice(skipped + " fitur dilewati karena bukan titik (Point) atau koordinatnya tidak valid.");
