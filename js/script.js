@@ -81,6 +81,7 @@ let allFeatures = [];
 let homeBounds = null;
 let currentCategory = "Semua";
 let searchText = "";
+let currentKecamatan = "Semua";
 
 // Satu layer group per kategori, agar bisa diatur lewat Layer Control
 const groups = {
@@ -176,6 +177,46 @@ function showNotice(text) {
     box.hidden = false;
 }
 
+// ---------- Filter kecamatan ----------
+function populateKecamatanFilter() {
+    const select = document.getElementById("filterKecamatan");
+
+    if (!select) return;
+
+    const kecamatanSet = new Set();
+
+    allFeatures.forEach(feature => {
+        const p = feature.properties || {};
+
+        const kecamatan = pick(
+            p,
+            "Kecamatan",
+            "KECAMATAN",
+            "Kecamatan_",
+            "KECAMATAN_",
+            "WADMKC",
+            "NAMKCM"
+        );
+
+        if (kecamatan) {
+            kecamatanSet.add(String(kecamatan).trim());
+        }
+    });
+
+    select.innerHTML = '<option value="Semua">Semua Kecamatan</option>';
+
+    [...kecamatanSet]
+        .sort((a, b) => a.localeCompare(b, "id"))
+        .forEach(kecamatan => {
+            const option = document.createElement("option");
+
+            option.value = kecamatan;
+            option.textContent = kecamatan;
+
+            select.appendChild(option);
+        });
+}
+
 // ---------- Render marker berdasarkan filter + pencarian ----------
 function renderMarkers() {
     Object.values(groups).forEach(g => g.clearLayers());
@@ -184,16 +225,44 @@ function renderMarkers() {
     let visible = 0;
 
     allFeatures.forEach(feature => {
-        const p = feature.properties;
+        const p = feature.properties || {};
         const category = p._kat;
 
-        const matchCategory = currentCategory === "Semua" || category === currentCategory;
-        const name = String(pick(p, "Nama_Objek", "NAMA_OBJ") || "").toLowerCase();
-        const matchSearch = query === "" || name.includes(query);
+        const matchCategory =
+            currentCategory === "Semua" ||
+            category === currentCategory;
 
-        if (matchCategory && matchSearch) {
+        const nama = String(
+            pick(p, "Nama_Objek", "NAMA_OBJ") || ""
+        ).toLowerCase();
+
+        const matchSearch =
+            query === "" || nama.includes(query);
+
+        const kecamatan = String(
+            pick(
+                p,
+                "Kecamatan",
+                "KECAMATAN",
+                "Kecamatan_",
+                "KECAMATAN_",
+                "WADMKC",
+                "NAMKCM"
+            ) || ""
+        ).trim();
+
+        const matchKecamatan =
+            currentKecamatan === "Semua" ||
+            kecamatan === currentKecamatan;
+
+        if (matchCategory && matchSearch && matchKecamatan) {
             const [lng, lat] = feature.geometry.coordinates;
-            createMarker(feature, L.latLng(lat, lng)).addTo(groups[groupKey(category)]);
+
+            createMarker(
+                feature,
+                L.latLng(lat, lng)
+            ).addTo(groups[groupKey(category)]);
+
             visible++;
         }
     });
