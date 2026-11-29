@@ -527,3 +527,109 @@ document.getElementById("btnClearDist").addEventListener("click", () => {
     document.getElementById("distResult").innerHTML = "";
     document.getElementById("distInfo").textContent = 'Klik "Pilih titik di peta" untuk memulai.';
 });
+// ---------- Peta Tematik Kecamatan ----------
+map.createPane("tematik");
+map.getPane("tematik").style.zIndex = 340; // di bawah garis batas (350) dan marker
+
+const THEME_COLORS = {
+    Sekolah:    ["#dbeafe", "#93c5fd", "#3b82f6", "#1d4ed8", "#1e3a8a"],
+    Pariwisata: ["#ffedd5", "#fdba74", "#fb923c", "#ea580c", "#9a3412"],
+    Total:      ["#dcfce7", "#86efac", "#22c55e", "#15803d", "#14532d"]
+};
+
+let kecGeojson = null;
+let kecCounts = {};
+let thematicLayer = null;
+let thematicLegend = null;
+
+function kategoriOf(p) {
+    const v = String(pick(p, "Kategori", "KATEGORI", "kategori") || "").toLowerCase();
+    if (v.includes("pendidikan") || v.includes("sekolah")) return "Sekolah";
+    if (v.includes("wisata")) return "Pariwisata";
+    return "Lainnya";
+}
+
+function classIndex(value, max) {
+    return Math.min(4, Math.floor(((value - 1) * 5) / max));
+}
+
+function themeColor(value, max, metric) {
+    if (!value) return "#f3f4f6";
+    return THEME_COLORS[metric][classIndex(value, max)];
+}
+
+function renderThematic(metric) {
+    if (thematicLayer) { map.removeLayer(thematicLayer); thematicLayer = null; }
+    if (thematicLegend) { map.removeControl(thematicLegend); thematicLegend = null; }
+    if (metric === "none" || !kecGeojson) return;
+
+    const max = Math.max(1, ...Object.values(kecCounts).map(c => c[metric]));
+
+    thematicLayer = L.geoJSON(kecGeojson, {
+        pane: "tematik",
+        style: f => {
+            const c = kecCounts[f.properties.NAMOBJ];
+            return {
+                fillColor: themeColor(c ? c[metric] : 0, max, metric),
+                fillOpacity: 0.7, color: "#374151", weight: 1
+            };
+        },
+        onEachFeature: (f, layer) => {
+            const nama = f.properties.NAMOBJ;
+            const c = kecCounts[nama] || { Sekolah: 0, Pariwisata: 0, Total: 0 };
+            layer.bindTooltip(
+                `<strong>${escapeHtml(nama)}</strong><br>Sekolah: ${c.Sekolah}<br>` +
+                `Pariwisata: ${c.Pariwisata}<br>Total: ${c.Total}`,
+                { sticky: true }
+            );
+        }
+    }).addTo(map);
+
+    thematicLegend = L.control({ position: "bottomleft" });
+    thematicLegend.onAdd = function () {
+        const div = L.DomUtil.create("div", "theme-legend");
+        let html = `<h4>Jumlah ${metric === "Total" ? "objek" : metric.toLowerCase()}</h4>`;
+        html += `<div><i style="background:#f3f4f6"></i>0</div>`;
+        for (let i = 0; i < 5; i++) {
+            const lo = Math.ceil(1 + (i * max) / 5);
+            const hi = i === 4 ? max : Math.ceil(1 + ((i + 1) * max) / 5) - 1;
+            if (lo > hi) continue;
+            html += `<div><i style="background:${THEME_COLORS[metric][i]}"></i>${lo === hi ? lo : lo + " - " + hi}</div>`;
+        }
+        div.innerHTML = html;
+        return div;
+    };
+    thematicLegend.addTo(map);
+}
+
+function renderThemeTable() {
+    const body = document.getElementById("themeTableBody");
+    body.innerHTML = "";
+    Object.entries(kecCounts)
+        .sort((a, b) => b[1].Total - a[1].Total)
+        .forEach(([nama, c]) => {
+            const tr = document.createElement("tr");
+            tr.innerHTML = `<td>${escapeHtml(nama)}</td><td>${c.Sekolah}</td><td>${c.Pariwisata}</td><td>${c.Total}</td>`;
+            body.appendChild(tr);
+        });
+}
+
+Promise.all([
+    fetch(CONFIG.dataUrl).then(r => r.json()),
+    fetch(CONFIG.boundaryKecamatanUrl).then(r => r.json())
+]).then(([data, kec]) => {
+    kecGeojson = kec;
+    // Hitung jumlah objek per kecamatan dari kolom "Kecamatan"
+    (data.features || []).forEach(f => {
+        const p = f.properties || {};
+        const nama = pick(p, "Kecamatan", "KECAMATAN");
+        const kat = kategoriOf(p);
+        if (!nama || kat === "Lainnya") return;
+        if (!kecCounts[nama]) kecCounts[nama] = { Sekolah: 0, Pariwisata: 0, Total: 0 };
+        kecCounts[nama][kat]++;
+        kecCounts[nama].Total++;
+    });
+    renderThemeTable();
+}).catch(err => console.error("Peta tematik gagal dimuat:", err));
+
+document.getElementById("themeMetric").addEventListener("change", e => renderThematic(e.target.value));
