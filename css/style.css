@@ -340,3 +340,9 @@ body {
 .dist-result li { cursor: pointer; padding: 4px 0; font-size: 0.85rem; }
 .dist-result li:hover { text-decoration: underline; }
 .dist-result small { display: block; color: #6b7280; }
+.theme-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.8rem; }
+.theme-table th, .theme-table td { border-bottom: 1px solid #e5e7eb; padding: 4px; text-align: center; }
+.theme-table th:first-child, .theme-table td:first-child { text-align: left; }
+.theme-legend { background: #fff; padding: 8px 10px; border-radius: 6px; box-shadow: 0 1px 5px rgba(0,0,0,.3); font-size: 0.8rem; line-height: 1.4; }
+.theme-legend h4 { margin: 0 0 4px; font-size: 0.85rem; }
+.theme-legend i { display: inline-block; width: 14px; height: 14px; margin-right: 6px; vertical-align: middle; border: 1px solid #9ca3af; }
