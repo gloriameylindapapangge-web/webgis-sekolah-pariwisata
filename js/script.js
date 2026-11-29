@@ -76,6 +76,24 @@ const osm = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     attribution: "&copy; OpenStreetMap contributors"
 }).addTo(map);
 
+// Satellite Map
+const satellite = L.tileLayer(
+    "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+    {
+        maxZoom: 19,
+        attribution: "Tiles &copy; Esri"
+    }
+);
+
+// Terrain Map
+const terrain = L.tileLayer(
+    "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",
+    {
+        maxZoom: 17,
+        attribution: "Map data: &copy; OpenStreetMap contributors, SRTM | Map style: &copy; OpenTopoMap"
+    }
+);
+
 // ---------- State ----------
 let allFeatures = [];
 let homeBounds = null;
@@ -105,7 +123,11 @@ const groups = {
 };
 
 const layerControl = L.control.layers(
-    { OpenStreetMap: osm },
+    {
+        "Street Map": osm,
+        "Satellite Map": satellite,
+        "Terrain Map": terrain
+    },
     {
         "Sekolah": groups.Sekolah,
         "Pariwisata": groups.Pariwisata
