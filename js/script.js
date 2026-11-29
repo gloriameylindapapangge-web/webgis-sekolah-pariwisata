@@ -70,7 +70,72 @@ const ICONS = {
 
 // ---------- Peta dan basemap ----------
 const map = L.map("map").setView(CONFIG.center, CONFIG.zoom);
+// ---------- Geolocation ----------
+const locateControl = L.control({ position: "topleft" });
 
+locateControl.onAdd = function () {
+    const button = L.DomUtil.create("button", "locate-btn");
+
+    button.innerHTML = "📍";
+    button.title = "Lokasi saya";
+    button.setAttribute("aria-label", "Tampilkan lokasi saya");
+
+    button.style.width = "40px";
+    button.style.height = "40px";
+    button.style.fontSize = "20px";
+    button.style.cursor = "pointer";
+    button.style.background = "white";
+    button.style.border = "2px solid #ccc";
+    button.style.borderRadius = "5px";
+
+    L.DomEvent.disableClickPropagation(button);
+
+    button.onclick = function () {
+        map.locate({
+            setView: true,
+            maxZoom: 16,
+            enableHighAccuracy: true
+        });
+    };
+
+    return button;
+};
+
+locateControl.addTo(map);
+
+// Marker lokasi pengguna
+let userLocationMarker = null;
+let userLocationCircle = null;
+
+// Ketika lokasi berhasil ditemukan
+map.on("locationfound", function (e) {
+
+    if (userLocationMarker) {
+        map.removeLayer(userLocationMarker);
+    }
+
+    if (userLocationCircle) {
+        map.removeLayer(userLocationCircle);
+    }
+
+    userLocationMarker = L.marker(e.latlng)
+        .addTo(map)
+        .bindPopup("Lokasi Anda saat ini");
+
+    userLocationCircle = L.circle(e.latlng, {
+        radius: e.accuracy,
+        color: "#2563eb",
+        fillColor: "#3b82f6",
+        fillOpacity: 0.15
+    }).addTo(map);
+
+    userLocationMarker.openPopup();
+});
+
+// Ketika lokasi gagal ditemukan
+map.on("locationerror", function () {
+    alert("Lokasi tidak dapat ditemukan. Pastikan izin lokasi pada browser telah diaktifkan.");
+});
 const osm = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 19,
     attribution: "&copy; OpenStreetMap contributors"
