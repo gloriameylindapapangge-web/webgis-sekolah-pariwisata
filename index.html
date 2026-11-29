@@ -107,6 +107,27 @@
                     </thead>
                     <tbody id="themeTableBody"></tbody>
                 </table>
+            </section>            <section class="card">
+                <h2>Analisis Persebaran</h2>
+                <label class="search-label" for="spreadCategory">Kategori</label>
+                <select id="spreadCategory" class="search-input">
+                    <option value="none">Pilih kategori...</option>
+                    <option value="Sekolah">Sekolah</option>
+                    <option value="Pariwisata">Pariwisata</option>
+                </select>
+
+                <label class="filter-option">
+                    <input type="checkbox" id="spreadCenter">
+                    <span>Tampilkan pusat dan sebaran di peta</span>
+                </label>
+
+                <p id="spreadSummary" class="dist-info">Pilih kategori untuk melihat analisis.</p>
+
+                <h3 class="spread-title">Per subkategori</h3>
+                <div id="spreadSub" class="spread-bars"></div>
+
+                <h3 class="spread-title">Per kecamatan</h3>
+                <div id="spreadKec" class="spread-bars"></div>
             </section>
             <section class="card">
                 <h2>Ringkasan Data</h2>
