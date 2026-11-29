@@ -335,3 +335,8 @@ body {
         font-size: 0.78rem;
     }
 }
+.dist-info { font-size: 0.85rem; margin: 8px 0; }
+.dist-result { padding-left: 20px; margin: 0; max-height: 220px; overflow-y: auto; }
+.dist-result li { cursor: pointer; padding: 4px 0; font-size: 0.85rem; }
+.dist-result li:hover { text-decoration: underline; }
+.dist-result small { display: block; color: #6b7280; }
