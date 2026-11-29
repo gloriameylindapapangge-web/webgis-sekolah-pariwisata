@@ -633,3 +633,105 @@ Promise.all([
 }).catch(err => console.error("Peta tematik gagal dimuat:", err));
 
 document.getElementById("themeMetric").addEventListener("change", e => renderThematic(e.target.value));
+// ---------- Analisis Persebaran ----------
+const spreadLayer = L.layerGroup().addTo(map);
+const SPREAD_COLORS = { Sekolah: "#2563eb", Pariwisata: "#f97316" };
+let spreadData = null;       // semua titik dari GeoJSON
+let spreadKecAreas = {};     // luas per kecamatan (km2, perkiraan)
+
+// Luas poligon (derajat^2) -> km2, perkiraan pada lintang Kotamobagu
+function polygonAreaKm2(feature) {
+    const ring = feature.geometry.coordinates[0];
+    let sum = 0;
+    for (let i = 0; i < ring.length - 1; i++) {
+        sum += ring[i][0] * ring[i + 1][1] - ring[i + 1][0] * ring[i][1];
+    }
+    const areaDeg2 = Math.abs(sum) / 2;
+    const kmPerDeg = 111.32;
+    return areaDeg2 * kmPerDeg * kmPerDeg * Math.cos((0.73 * Math.PI) / 180);
+}
+
+function countBy(items, keyFn) {
+    const out = {};
+    items.forEach(i => { const k = keyFn(i); out[k] = (out[k] || 0) + 1; });
+    return out;
+}
+
+function barsHtml(counts, color, suffix) {
+    const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+    const max = Math.max(1, ...entries.map(e => e[1]));
+    return entries.map(([label, val]) => `
+        <div class="spread-row">
+            <div class="spread-label"><span>${escapeHtml(label)}</span><strong>${val}${suffix ? suffix(label, val) : ""}</strong></div>
+            <div class="spread-track"><div class="spread-fill" style="width:${(val / max) * 100}%;background:${color}"></div></div>
+        </div>`).join("");
+}
+
+function runSpreadAnalysis() {
+    const cat = document.getElementById("spreadCategory").value;
+    const subBox = document.getElementById("spreadSub");
+    const kecBox = document.getElementById("spreadKec");
+    const summary = document.getElementById("spreadSummary");
+    spreadLayer.clearLayers();
+
+    if (cat === "none" || !spreadData) {
+        subBox.innerHTML = ""; kecBox.innerHTML = "";
+        summary.textContent = "Pilih kategori untuk melihat analisis.";
+        return;
+    }
+
+    const items = spreadData.filter(f => kategoriOf(f.properties) === cat);
+    const color = SPREAD_COLORS[cat];
+
+    const subCounts = countBy(items, f => pick(f.properties, "Sub_Katego", "SUB_KAT") || "Tidak diketahui");
+    const kecCountsCat = countBy(items, f => pick(f.properties, "Kecamatan", "KECAMATAN") || "Tidak diketahui");
+
+    subBox.innerHTML = barsHtml(subCounts, color);
+    kecBox.innerHTML = barsHtml(kecCountsCat, color, (label, val) => {
+        const area = spreadKecAreas[label];
+        return area ? ` <span class="spread-note">(${(val / area).toFixed(2)}/km²)</span>` : "";
+    });
+
+    // Kesimpulan otomatis
+    const topKec = Object.entries(kecCountsCat).sort((a, b) => b[1] - a[1]);
+    const topSub = Object.entries(subCounts).sort((a, b) => b[1] - a[1]);
+    summary.textContent =
+        `Total ${items.length} objek ${cat.toLowerCase()}. Terbanyak di ${topKec[0][0]} (${topKec[0][1]} objek), ` +
+        `paling sedikit di ${topKec[topKec.length - 1][0]} (${topKec[topKec.length - 1][1]}). ` +
+        `Subkategori dominan: ${topSub[0][0]} (${topSub[0][1]}).`;
+
+    // Pusat persebaran (mean center) dan standard distance
+    if (document.getElementById("spreadCenter").checked && items.length > 0) {
+        const pts = items.map(f => L.latLng(f.geometry.coordinates[1], f.geometry.coordinates[0]));
+        const meanLat = pts.reduce((s, p) => s + p.lat, 0) / pts.length;
+        const meanLng = pts.reduce((s, p) => s + p.lng, 0) / pts.length;
+        const center = L.latLng(meanLat, meanLng);
+
+        const stdDist = Math.sqrt(
+            pts.reduce((s, p) => s + Math.pow(map.distance(center, p), 2), 0) / pts.length
+        );
+
+        L.circleMarker(center, { radius: 9, color: "#000", weight: 2, fillColor: color, fillOpacity: 1 })
+            .bindTooltip(`Pusat persebaran ${cat}`, { permanent: false }).addTo(spreadLayer);
+        const ring = L.circle(center, {
+            radius: stdDist, color: color, weight: 2, dashArray: "8 6", fillOpacity: 0.06
+        }).bindTooltip(`Standard distance: ${formatJarak(stdDist)}`).addTo(spreadLayer);
+
+        summary.textContent += ` Standard distance: ${formatJarak(stdDist)}.`;
+        map.fitBounds(ring.getBounds(), { padding: [30, 30] });
+    }
+}
+
+Promise.all([
+    fetch(CONFIG.dataUrl).then(r => r.json()),
+    fetch(CONFIG.boundaryKecamatanUrl).then(r => r.json())
+]).then(([data, kec]) => {
+    spreadData = (data.features || []).filter(isValidPoint);
+    (kec.features || []).forEach(f => {
+        spreadKecAreas[f.properties.NAMOBJ] = polygonAreaKm2(f);
+    });
+    runSpreadAnalysis();
+}).catch(err => console.error("Analisis persebaran gagal dimuat:", err));
+
+document.getElementById("spreadCategory").addEventListener("change", runSpreadAnalysis);
+document.getElementById("spreadCenter").addEventListener("change", runSpreadAnalysis);
