@@ -413,3 +413,117 @@ if (window.innerWidth <= 768) {
 }
 
 window.addEventListener("resize", () => map.invalidateSize());
+// ---------- Analisis Jarak ----------
+const analysisLayer = L.layerGroup().addTo(map);
+let pickMode = false;
+let originLatLng = null;
+
+function formatJarak(m) {
+    return m < 1000 ? Math.round(m) + " m" : (m / 1000).toFixed(2) + " km";
+}
+
+function runDistanceAnalysis() {
+    if (!originLatLng) return;
+    analysisLayer.clearLayers();
+
+    const category = document.getElementById("distCategory").value;
+    const radius = Number(document.getElementById("distRadius").value) || 1000;
+
+    // 1. Hitung jarak origin -> setiap objek, lalu saring berdasarkan radius
+    const results = allFeatures
+        .filter(f => category === "Semua" || f.properties._kat === category)
+        .map(f => {
+            const [lng, lat] = f.geometry.coordinates;
+            const latlng = L.latLng(lat, lng);
+            return { feature: f, latlng, dist: map.distance(originLatLng, latlng) };
+        })
+        .filter(r => r.dist <= radius)
+        .sort((a, b) => a.dist - b.dist);
+
+    // 2. Gambar titik asal dan lingkaran radius
+    L.circleMarker(originLatLng, {
+        radius: 8, color: "#dc2626", fillColor: "#dc2626", fillOpacity: 0.9
+    }).bindTooltip("Titik analisis").addTo(analysisLayer);
+
+    const circle = L.circle(originLatLng, {
+        radius: radius, color: "#dc2626", weight: 2, fillOpacity: 0.08
+    }).addTo(analysisLayer);
+
+    // 3. Garis ke 5 objek terdekat
+    results.slice(0, 5).forEach(r => {
+        L.polyline([originLatLng, r.latlng], {
+            color: "#dc2626", weight: 2, dashArray: "6 6"
+        }).addTo(analysisLayer);
+    });
+
+    // 4. Tampilkan daftar hasil
+    const list = document.getElementById("distResult");
+    list.innerHTML = "";
+    results.forEach(r => {
+        const p = r.feature.properties;
+        const li = document.createElement("li");
+        li.innerHTML =
+            `<strong>${valueOrEmpty(pick(p, "Nama_Objek", "NAMA_OBJ"))}</strong> - ${formatJarak(r.dist)}` +
+            `<small>${valueOrEmpty(p._kat)} | ${valueOrEmpty(pick(p, "Kecamatan", "KECAMATAN"))}</small>`;
+        li.addEventListener("click", () => {
+            map.setView(r.latlng, 17);
+            L.popup().setLatLng(r.latlng).setContent(buildPopup(p)).openOn(map);
+        });
+        list.appendChild(li);
+    });
+
+    document.getElementById("distInfo").textContent =
+        results.length
+            ? `${results.length} objek dalam radius ${formatJarak(radius)}. Terdekat: ${formatJarak(results[0].dist)}.`
+            : `Tidak ada objek dalam radius ${formatJarak(radius)}.`;
+
+    map.fitBounds(circle.getBounds(), { padding: [30, 30] });
+}
+
+function setOrigin(latlng) {
+    originLatLng = latlng;
+    runDistanceAnalysis();
+}
+
+function stopPickMode() {
+    pickMode = false;
+    map.getContainer().style.cursor = "";
+}
+
+// Mode pilih titik
+document.getElementById("btnPickPoint").addEventListener("click", () => {
+    pickMode = true;
+    map.getContainer().style.cursor = "crosshair";
+    document.getElementById("distInfo").textContent = "Klik satu titik di peta...";
+});
+
+map.on("click", e => {
+    if (!pickMode) return;
+    stopPickMode();
+    setOrigin(e.latlng);
+});
+
+// Lokasi pengguna (butuh HTTPS; GitHub Pages sudah HTTPS)
+document.getElementById("btnMyLocation").addEventListener("click", () => {
+    if (!navigator.geolocation) {
+        alert("Browser tidak mendukung geolokasi.");
+        return;
+    }
+    navigator.geolocation.getCurrentPosition(
+        pos => setOrigin(L.latLng(pos.coords.latitude, pos.coords.longitude)),
+        () => alert("Lokasi tidak dapat diambil. Izinkan akses lokasi di browser.")
+    );
+});
+
+// Hitung ulang saat kategori atau radius diubah
+document.getElementById("distCategory").addEventListener("change", runDistanceAnalysis);
+document.getElementById("distRadius").addEventListener("change", runDistanceAnalysis);
+
+// Hapus analisis
+document.getElementById("btnClearDist").addEventListener("click", () => {
+    stopPickMode();
+    originLatLng = null;
+    analysisLayer.clearLayers();
+    document.getElementById("distResult").innerHTML = "";
+    document.getElementById("distInfo").textContent = 'Klik "Pilih titik di peta" untuk memulai.';
+});
