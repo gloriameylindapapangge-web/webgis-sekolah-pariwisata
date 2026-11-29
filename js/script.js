@@ -70,6 +70,17 @@ const ICONS = {
 
 // ---------- Peta dan basemap ----------
 const map = L.map("map").setView(CONFIG.center, CONFIG.zoom);
+
+// ---------- Fullscreen Map ----------
+map.addControl(
+    new L.Control.Fullscreen({
+        title: {
+            "false": "Masuk layar penuh",
+            "true": "Keluar layar penuh"
+        }
+    })
+);
+
 // ---------- Geolocation ----------
 const locateControl = L.control({ position: "topleft" });
 
