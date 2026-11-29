@@ -28,9 +28,6 @@
                 <h2>Wilayah Pemetaan</h2>
                 <p id="regionName">Kota Kotamobagu, Sulawesi Utara</p>
             </section>
-            <section class="card">
-    <h2>Statistik Pemetaan</h2>
-
     <section class="card">
     <h2>Statistik Pemetaan</h2>
 
@@ -76,7 +73,25 @@
 
                 <button id="resetView" class="btn" type="button">Kembali ke posisi awal</button>
             </section>
+<section class="card">
+    <h2>Analisis Jarak</h2>
+    <button id="btnPickPoint" class="btn" type="button">Pilih titik di peta</button>
+    <button id="btnMyLocation" class="btn" type="button">Gunakan lokasi saya</button>
 
+    <label class="search-label" for="distCategory">Kategori objek</label>
+    <select id="distCategory" class="search-input">
+        <option value="Semua">Semua</option>
+        <option value="Sekolah">Sekolah</option>
+        <option value="Pariwisata">Pariwisata</option>
+    </select>
+
+    <label class="search-label" for="distRadius">Radius (meter)</label>
+    <input id="distRadius" class="search-input" type="number" value="1000" min="100" step="100">
+
+    <button id="btnClearDist" class="btn" type="button">Hapus analisis</button>
+    <p id="distInfo" class="dist-info">Klik "Pilih titik di peta" untuk memulai.</p>
+    <ol id="distResult" class="dist-result"></ol>
+</section>
             <section class="card">
                 <h2>Ringkasan Data</h2>
                 <ul class="stats">
