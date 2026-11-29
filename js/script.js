@@ -71,15 +71,80 @@ const ICONS = {
 // ---------- Peta dan basemap ----------
 const map = L.map("map").setView(CONFIG.center, CONFIG.zoom);
 
-// ---------- Fullscreen Map ----------
-map.addControl(
-    new L.Control.Fullscreen({
-        title: {
-            "false": "Masuk layar penuh",
-            "true": "Keluar layar penuh"
-        }
-    })
-);
+
+// ---------- Fullscreen Map (Desktop & Mobile) ----------
+
+const mapWrap = document.querySelector(".map-wrap");
+
+let isMapFullscreen = false;
+
+function toggleMapFullscreen() {
+    isMapFullscreen = !isMapFullscreen;
+
+    mapWrap.classList.toggle("is-fullscreen", isMapFullscreen);
+    document.body.classList.toggle("map-fullscreen-open", isMapFullscreen);
+
+    fullscreenButton.title = isMapFullscreen
+        ? "Keluar layar penuh"
+        : "Masuk layar penuh";
+
+    fullscreenButton.setAttribute(
+        "aria-pressed",
+        String(isMapFullscreen)
+    );
+
+    setTimeout(function () {
+        map.invalidateSize();
+    }, 250);
+}
+
+// Tombol Fullscreen Leaflet
+const fullscreenControl = L.control({ position: "topleft" });
+
+let fullscreenButton;
+
+fullscreenControl.onAdd = function () {
+    const container = L.DomUtil.create(
+        "div",
+        "leaflet-bar leaflet-control"
+    );
+
+    fullscreenButton = L.DomUtil.create(
+        "button",
+        "fullscreen-btn",
+        container
+    );
+
+    fullscreenButton.type = "button";
+    fullscreenButton.innerHTML = "⛶";
+    fullscreenButton.title = "Masuk layar penuh";
+    fullscreenButton.setAttribute(
+        "aria-label",
+        "Masuk layar penuh"
+    );
+
+    L.DomEvent.disableClickPropagation(container);
+    L.DomEvent.on(fullscreenButton, "click", toggleMapFullscreen);
+
+    return container;
+};
+
+fullscreenControl.addTo(map);
+
+// Keluar fullscreen menggunakan tombol Escape
+document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && isMapFullscreen) {
+        toggleMapFullscreen();
+    }
+});
+
+// Menyesuaikan ukuran ketika layar HP diputar
+window.addEventListener("orientationchange", function () {
+    setTimeout(function () {
+        map.invalidateSize();
+    }, 300);
+});
+
 
 // ---------- Geolocation ----------
 const locateControl = L.control({ position: "topleft" });
