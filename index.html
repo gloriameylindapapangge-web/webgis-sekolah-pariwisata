@@ -128,6 +128,19 @@
 
                 <h3 class="spread-title">Per kecamatan</h3>
                 <div id="spreadKec" class="spread-bars"></div>
+            </section>            <section class="card">
+                <h2>Analisis Buffer</h2>
+                <button id="btnBufferPick" class="btn" type="button">Pilih titik di peta</button>
+                <button id="btnBufferMyLoc" class="btn" type="button">Gunakan lokasi saya</button>
+                <button id="btnBufferClear" class="btn" type="button">Hapus buffer</button>
+
+                <p id="bufferInfo" class="dist-info">Pilih titik untuk membuat buffer 1, 3, dan 5 km.</p>
+                <table class="theme-table">
+                    <thead>
+                        <tr><th>Radius</th><th>Sekolah</th><th>Wisata</th><th>Total</th></tr>
+                    </thead>
+                    <tbody id="bufferTableBody"></tbody>
+                </table>
             </section>
             <section class="card">
                 <h2>Ringkasan Data</h2>
