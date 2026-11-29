@@ -438,9 +438,17 @@ console.log("Jumlah Lainnya:",
             if (data.metadata.catatan) showNotice(data.metadata.catatan);
         }
 
-        updateStats();
-        applyCategoryToMap();
-        renderMarkers();
+        // Mengisi pilihan kecamatan berdasarkan data GeoJSON
+populateKecamatanFilter();
+
+// Memperbarui statistik
+updateStats();
+
+// Mengatur layer kategori
+applyCategoryToMap();
+
+// Menampilkan marker berdasarkan filter
+renderMarkers();
 
         if (allFeatures.length > 0) {
             const pts = allFeatures.map(f => [f.geometry.coordinates[1], f.geometry.coordinates[0]]);
@@ -538,12 +546,41 @@ document.getElementById("searchInput").addEventListener("input", event => {
     renderMarkers();
 });
 
+// Filter berdasarkan kecamatan
+document.getElementById("filterKecamatan").addEventListener("change", event => {
+
+    currentKecamatan = event.target.value;
+
+    renderMarkers();
+
+});
+
 document.getElementById("resetView").addEventListener("click", () => {
+
+    // Reset kategori
+    currentCategory = "Semua";
+
+    document.querySelector('input[name="kategori"][value="Semua"]').checked = true;
+
+    // Reset pencarian
+    searchText = "";
+    document.getElementById("searchInput").value = "";
+
+    // Reset kecamatan
+    currentKecamatan = "Semua";
+    document.getElementById("filterKecamatan").value = "Semua";
+
+    // Tampilkan kembali seluruh layer
+    applyCategoryToMap();
+    renderMarkers();
+
+    // Kembali ke posisi awal
     if (homeBounds) {
         map.fitBounds(homeBounds, { padding: [30, 30] });
     } else {
         map.setView(CONFIG.center, CONFIG.zoom);
     }
+
 });
 
 // Tombol panel (mobile)
