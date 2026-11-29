@@ -141,6 +141,20 @@
                     </thead>
                     <tbody id="bufferTableBody"></tbody>
                 </table>
+            </section>            <section class="card">
+                <h2>Informasi Rute</h2>
+                <button id="btnRoutePick" class="btn" type="button">Pilih titik awal di peta</button>
+                <button id="btnRouteMyLoc" class="btn" type="button">Gunakan lokasi saya</button>
+
+                <label class="search-label" for="routeDest">Tujuan</label>
+                <select id="routeDest" class="search-input">
+                    <option value="">Pilih tujuan...</option>
+                </select>
+
+                <button id="btnRouteClear" class="btn" type="button">Hapus rute</button>
+                <p id="routeInfo" class="dist-info">Pilih titik awal dan tujuan untuk melihat rute.</p>
+                <a id="routeGmaps" href="#" target="_blank" rel="noopener noreferrer" hidden>Buka di Google Maps</a>
+                <ol id="routeSteps" class="route-steps"></ol>
             </section>
             <section class="card">
                 <h2>Ringkasan Data</h2>
