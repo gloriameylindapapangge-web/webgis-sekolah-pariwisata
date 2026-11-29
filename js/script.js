@@ -85,9 +85,23 @@ let currentKecamatan = "Semua";
 
 // Satu layer group per kategori, agar bisa diatur lewat Layer Control
 const groups = {
-    Sekolah: L.layerGroup(),
-    Pariwisata: L.layerGroup(),
-    Lainnya: L.layerGroup()
+    Sekolah: L.markerClusterGroup({
+        showCoverageOnHover: false,
+        spiderfyOnMaxZoom: true,
+        maxClusterRadius: 50
+    }),
+
+    Pariwisata: L.markerClusterGroup({
+        showCoverageOnHover: false,
+        spiderfyOnMaxZoom: true,
+        maxClusterRadius: 50
+    }),
+
+    Lainnya: L.markerClusterGroup({
+        showCoverageOnHover: false,
+        spiderfyOnMaxZoom: true,
+        maxClusterRadius: 50
+    })
 };
 
 const layerControl = L.control.layers(
