@@ -353,3 +353,6 @@ body {
 .spread-fill { height: 100%; border-radius: 4px; }
 .spread-note { color: #6b7280; font-size: 0.75rem; }
 .buf-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+.route-steps { padding-left: 20px; margin: 8px 0 0; max-height: 220px; overflow-y: auto; font-size: 0.8rem; }
+.route-steps li { padding: 3px 0; }
+.route-btn { margin-top: 8px; width: 100%; }
