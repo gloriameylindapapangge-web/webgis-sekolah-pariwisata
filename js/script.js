@@ -823,3 +823,210 @@ document.getElementById("btnBufferClear").addEventListener("click", () => {
     document.getElementById("bufferTableBody").innerHTML = "";
     document.getElementById("bufferInfo").textContent = "Pilih titik untuk membuat buffer 1, 3, dan 5 km.";
 });
+// ---------- Informasi Rute (OSRM) ----------
+const routeLayer = L.layerGroup().addTo(map);
+const OSRM_URL = "https://router.project-osrm.org/route/v1/driving/";
+let routeTargets = [];
+let routeOrigin = null;
+let routeDestIdx = -1;
+let routePickMode = false;
+let routeReq = 0; // penanda permintaan terbaru agar hasil lama tidak menimpa
+
+function formatDurasi(sec) {
+    const m = Math.max(1, Math.round(sec / 60));
+    if (m < 60) return m + " menit";
+    return Math.floor(m / 60) + " jam " + (m % 60) + " menit";
+}
+
+function stepText(step) {
+    const m = step.maneuver || {};
+    const mod = m.modifier || "";
+    const arah = {
+        "left": "kiri", "right": "kanan",
+        "slight left": "sedikit ke kiri", "slight right": "sedikit ke kanan",
+        "sharp left": "tajam ke kiri", "sharp right": "tajam ke kanan"
+    };
+    const jalan = step.name ? " ke " + step.name : "";
+    switch (m.type) {
+        case "depart": return "Mulai perjalanan" + (step.name ? " di " + step.name : "");
+        case "arrive": return "Tiba di tujuan";
+        case "roundabout":
+        case "rotary": return "Masuk bundaran" + jalan;
+        case "merge": return "Bergabung" + jalan;
+        case "fork": return "Ambil percabangan " + (arah[mod] || "") + jalan;
+        default:
+            if (mod === "straight") return "Lurus" + jalan;
+            if (mod === "uturn") return "Putar balik";
+            if (arah[mod]) return "Belok " + arah[mod] + jalan;
+            return "Lanjutkan" + jalan;
+    }
+}
+
+function updateRoute() {
+    const info = document.getElementById("routeInfo");
+    const stepsBox = document.getElementById("routeSteps");
+    const gmaps = document.getElementById("routeGmaps");
+    routeLayer.clearLayers();
+    stepsBox.innerHTML = "";
+    gmaps.hidden = true;
+
+    if (!routeOrigin && routeDestIdx < 0) {
+        info.textContent = "Pilih titik awal dan tujuan untuk melihat rute.";
+        return;
+    }
+    if (!routeOrigin) {
+        info.textContent = "Tujuan: " + routeTargets[routeDestIdx].name + ". Sekarang pilih titik awal.";
+        return;
+    }
+    if (routeDestIdx < 0) {
+        info.textContent = "Titik awal sudah dipilih. Sekarang pilih tujuan.";
+        L.circleMarker(routeOrigin, { radius: 8, color: "#166534", fillColor: "#22c55e", fillOpacity: 1 })
+            .bindTooltip("Titik awal").addTo(routeLayer);
+        return;
+    }
+
+    const dest = routeTargets[routeDestIdx];
+    const myReq = ++routeReq;
+    info.textContent = "Mencari rute...";
+
+    const url = OSRM_URL + routeOrigin.lng + "," + routeOrigin.lat + ";" +
+        dest.latlng.lng + "," + dest.latlng.lat +
+        "?overview=full&geometries=geojson&steps=true";
+
+    fetch(url)
+        .then(r => r.json())
+        .then(data => {
+            if (myReq !== routeReq) return; // sudah ada permintaan yang lebih baru
+            if (data.code !== "Ok" || !data.routes || !data.routes.length) {
+                throw new Error(data.code || "Rute tidak ditemukan");
+            }
+            const route = data.routes[0];
+
+            const line = L.geoJSON(route.geometry, {
+                style: { color: "#2563eb", weight: 5, opacity: 0.85 }
+            }).addTo(routeLayer);
+
+            L.circleMarker(routeOrigin, { radius: 8, color: "#166534", fillColor: "#22c55e", fillOpacity: 1 })
+                .bindTooltip("Titik awal").addTo(routeLayer);
+            L.circleMarker(dest.latlng, { radius: 8, color: "#991b1b", fillColor: "#ef4444", fillOpacity: 1 })
+                .bindTooltip("Tujuan: " + dest.name).addTo(routeLayer);
+
+            info.textContent = "Rute ke " + dest.name + ": " + formatJarak(route.distance) +
+                ", perkiraan " + formatDurasi(route.duration) + " (kendaraan).";
+
+            (route.legs[0].steps || []).forEach(s => {
+                const li = document.createElement("li");
+                li.textContent = stepText(s) + (s.distance ? " (" + formatJarak(s.distance) + ")" : "");
+                stepsBox.appendChild(li);
+            });
+
+            gmaps.href = "https://www.google.com/maps/dir/?api=1&origin=" +
+                routeOrigin.lat + "," + routeOrigin.lng +
+                "&destination=" + dest.latlng.lat + "," + dest.latlng.lng + "&travelmode=driving";
+            gmaps.hidden = false;
+
+            map.fitBounds(line.getBounds(), { padding: [40, 40] });
+        })
+        .catch(err => {
+            if (myReq !== routeReq) return;
+            console.error(err);
+            info.textContent = "Rute tidak dapat dimuat (" + err.message + "). Periksa koneksi lalu coba lagi.";
+        });
+}
+
+// Isi dropdown tujuan dari data
+fetch(CONFIG.dataUrl)
+    .then(r => r.json())
+    .then(data => {
+        routeTargets = (data.features || []).filter(isValidPoint).map(f => ({
+            name: String(pick(f.properties, "Nama_Objek", "NAMA_OBJ") || "Tanpa nama"),
+            kat: kategoriOf(f.properties),
+            latlng: L.latLng(f.geometry.coordinates[1], f.geometry.coordinates[0])
+        })).sort((a, b) => a.name.localeCompare(b.name, "id"));
+
+        const sel = document.getElementById("routeDest");
+        routeTargets.forEach((t, i) => {
+            const o = document.createElement("option");
+            o.value = String(i);
+            o.textContent = t.name + " (" + t.kat + ")";
+            sel.appendChild(o);
+        });
+    })
+    .catch(err => console.error("Daftar tujuan rute gagal dimuat:", err));
+
+// Tombol dan input
+document.getElementById("btnRoutePick").addEventListener("click", () => {
+    stopPickMode();
+    bufferPickMode = false;
+    routePickMode = true;
+    map.getContainer().style.cursor = "crosshair";
+    document.getElementById("routeInfo").textContent = "Klik titik awal di peta...";
+});
+
+// Batalkan mode pilih titik rute jika fitur lain mulai memilih titik
+document.getElementById("btnPickPoint").addEventListener("click", () => { routePickMode = false; });
+document.getElementById("btnBufferPick").addEventListener("click", () => { routePickMode = false; });
+
+map.on("click", e => {
+    if (!routePickMode) return;
+    routePickMode = false;
+    map.getContainer().style.cursor = "";
+    routeOrigin = e.latlng;
+    updateRoute();
+});
+
+document.getElementById("btnRouteMyLoc").addEventListener("click", () => {
+    if (!navigator.geolocation) {
+        alert("Browser tidak mendukung geolokasi.");
+        return;
+    }
+    navigator.geolocation.getCurrentPosition(
+        pos => { routeOrigin = L.latLng(pos.coords.latitude, pos.coords.longitude); updateRoute(); },
+        () => alert("Lokasi tidak dapat diambil. Izinkan akses lokasi di browser.")
+    );
+});
+
+document.getElementById("routeDest").addEventListener("change", e => {
+    routeDestIdx = e.target.value === "" ? -1 : Number(e.target.value);
+    updateRoute();
+});
+
+document.getElementById("btnRouteClear").addEventListener("click", () => {
+    routePickMode = false;
+    map.getContainer().style.cursor = "";
+    routeOrigin = null;
+    routeDestIdx = -1;
+    routeReq++;
+    document.getElementById("routeDest").value = "";
+    updateRoute();
+});
+
+// Tombol "Rute ke sini" di setiap popup marker
+map.on("popupopen", e => {
+    const el = e.popup.getElement();
+    if (!el || el.querySelector(".route-btn")) return;
+    const box = el.querySelector(".popup");
+    if (!box) return;
+
+    const ll = e.popup.getLatLng();
+    const idx = routeTargets.findIndex(t => map.distance(t.latlng, ll) < 3);
+    if (idx < 0) return;
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "btn route-btn";
+    btn.textContent = "Rute ke sini";
+    btn.addEventListener("click", () => {
+        routeDestIdx = idx;
+        document.getElementById("routeDest").value = String(idx);
+        map.closePopup();
+        if (panel.classList.contains("is-collapsed")) {   // buka panel di layar kecil
+            panel.classList.remove("is-collapsed");
+            toggle.setAttribute("aria-expanded", "true");
+            setTimeout(() => map.invalidateSize(), 200);
+        }
+        updateRoute();
+    });
+    box.appendChild(btn);
+    e.popup.update();
+});
