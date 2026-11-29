@@ -93,6 +93,22 @@
     <ol id="distResult" class="dist-result"></ol>
 </section>
             <section class="card">
+                <h2>Peta Tematik Kecamatan</h2>
+                <label class="search-label" for="themeMetric">Tampilkan jumlah</label>
+                <select id="themeMetric" class="search-input">
+                    <option value="none">Tidak ditampilkan</option>
+                    <option value="Sekolah">Sekolah</option>
+                    <option value="Pariwisata">Pariwisata</option>
+                    <option value="Total">Total objek</option>
+                </select>
+                <table class="theme-table">
+                    <thead>
+                        <tr><th>Kecamatan</th><th>Sekolah</th><th>Wisata</th><th>Total</th></tr>
+                    </thead>
+                    <tbody id="themeTableBody"></tbody>
+                </table>
+            </section>
+            <section class="card">
                 <h2>Ringkasan Data</h2>
                 <ul class="stats">
                     <li><span class="dot dot--sekolah"></span> Sekolah <strong id="countSekolah">0</strong></li>
