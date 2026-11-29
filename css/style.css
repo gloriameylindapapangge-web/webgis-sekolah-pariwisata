@@ -352,3 +352,4 @@ body {
 .spread-track { background: #e5e7eb; border-radius: 4px; height: 8px; overflow: hidden; }
 .spread-fill { height: 100%; border-radius: 4px; }
 .spread-note { color: #6b7280; font-size: 0.75rem; }
+.buf-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
