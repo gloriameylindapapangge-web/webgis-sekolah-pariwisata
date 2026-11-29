@@ -346,3 +346,9 @@ body {
 .theme-legend { background: #fff; padding: 8px 10px; border-radius: 6px; box-shadow: 0 1px 5px rgba(0,0,0,.3); font-size: 0.8rem; line-height: 1.4; }
 .theme-legend h4 { margin: 0 0 4px; font-size: 0.85rem; }
 .theme-legend i { display: inline-block; width: 14px; height: 14px; margin-right: 6px; vertical-align: middle; border: 1px solid #9ca3af; }
+.spread-title { font-size: 0.85rem; margin: 12px 0 4px; }
+.spread-row { margin-bottom: 6px; font-size: 0.8rem; }
+.spread-row .spread-label { display: flex; justify-content: space-between; gap: 8px; }
+.spread-track { background: #e5e7eb; border-radius: 4px; height: 8px; overflow: hidden; }
+.spread-fill { height: 100%; border-radius: 4px; }
+.spread-note { color: #6b7280; font-size: 0.75rem; }
