@@ -514,3 +514,64 @@ body.dark-mode .popup {
         gap: 6px;
     }
 }
+
+/* =================================
+   FULLSCREEN MAP DESKTOP & MOBILE
+================================= */
+
+.map-wrap.is-fullscreen {
+    position: fixed !important;
+    top: 0;
+    left: 0;
+    width: 100vw !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    min-height: 0 !important;
+    z-index: 99999 !important;
+    background: #ffffff;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+.map-wrap.is-fullscreen #map {
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+}
+
+body.map-fullscreen-open {
+    overflow: hidden !important;
+}
+
+/* Tombol fullscreen */
+.fullscreen-btn {
+    width: 32px;
+    height: 32px;
+    border: none;
+    background: #ffffff;
+    color: #222222;
+    font-size: 25px;
+    font-weight: bold;
+    line-height: 30px;
+    cursor: pointer;
+    display: block;
+    padding: 0;
+}
+
+.fullscreen-btn:hover {
+    background: #f0f0f0;
+}
+
+/* Ukuran tombol untuk HP */
+@media screen and (max-width: 768px) {
+    .fullscreen-btn {
+        width: 38px;
+        height: 38px;
+        font-size: 28px;
+    }
+
+    .map-wrap.is-fullscreen {
+        height: 100vh !important;
+        height: 100dvh !important;
+    }
+}
