@@ -735,3 +735,91 @@ Promise.all([
 
 document.getElementById("spreadCategory").addEventListener("change", runSpreadAnalysis);
 document.getElementById("spreadCenter").addEventListener("change", runSpreadAnalysis);
+// ---------- Analisis Buffer (1, 3, 5 km) ----------
+const bufferLayer = L.layerGroup().addTo(map);
+const BUFFER_RADII = [
+    { r: 1000, color: "#16a34a", label: "1 km" },
+    { r: 3000, color: "#f59e0b", label: "3 km" },
+    { r: 5000, color: "#dc2626", label: "5 km" }
+];
+let bufferPickMode = false;
+
+function runBuffer(latlng) {
+    bufferLayer.clearLayers();
+
+    // Gambar dari yang terbesar agar lingkaran kecil tetap bisa disorot
+    [...BUFFER_RADII].reverse().forEach(b => {
+        L.circle(latlng, {
+            radius: b.r, color: b.color, weight: 2, fillColor: b.color, fillOpacity: 0.07
+        }).bindTooltip("Buffer " + b.label, { sticky: true }).addTo(bufferLayer);
+    });
+
+    L.circleMarker(latlng, {
+        radius: 8, color: "#111827", weight: 2, fillColor: "#ffffff", fillOpacity: 1
+    }).bindTooltip("Titik pusat buffer").addTo(bufferLayer);
+
+    // Jarak titik pusat ke setiap objek
+    const dists = allFeatures.map(f => ({
+        kat: f.properties._kat,
+        d: map.distance(latlng, L.latLng(f.geometry.coordinates[1], f.geometry.coordinates[0]))
+    }));
+
+    const body = document.getElementById("bufferTableBody");
+    body.innerHTML = "";
+    let last = null;
+    BUFFER_RADII.forEach(b => {
+        const sek = dists.filter(x => x.kat === "Sekolah" && x.d <= b.r).length;
+        const par = dists.filter(x => x.kat === "Pariwisata" && x.d <= b.r).length;
+        last = { sek, par };
+        const tr = document.createElement("tr");
+        tr.innerHTML =
+            `<td><span class="buf-dot" style="background:${b.color}"></span>${b.label}</td>` +
+            `<td>${sek}</td><td>${par}</td><td>${sek + par}</td>`;
+        body.appendChild(tr);
+    });
+
+    document.getElementById("bufferInfo").textContent =
+        `Dalam radius 5 km terdapat ${last.sek} sekolah dan ${last.par} objek pariwisata ` +
+        `(jumlah bersifat kumulatif).`;
+
+    map.fitBounds(L.circle(latlng, { radius: 5000 }).getBounds(), { padding: [30, 30] });
+}
+
+function stopBufferPick() {
+    bufferPickMode = false;
+    map.getContainer().style.cursor = "";
+}
+
+document.getElementById("btnBufferPick").addEventListener("click", () => {
+    stopPickMode();            // matikan mode pilih titik milik Analisis Jarak
+    bufferPickMode = true;
+    map.getContainer().style.cursor = "crosshair";
+    document.getElementById("bufferInfo").textContent = "Klik satu titik di peta...";
+});
+
+// Jika tombol pilih titik Analisis Jarak ditekan, batalkan mode buffer
+document.getElementById("btnPickPoint").addEventListener("click", () => { bufferPickMode = false; });
+
+map.on("click", e => {
+    if (!bufferPickMode) return;
+    stopBufferPick();
+    runBuffer(e.latlng);
+});
+
+document.getElementById("btnBufferMyLoc").addEventListener("click", () => {
+    if (!navigator.geolocation) {
+        alert("Browser tidak mendukung geolokasi.");
+        return;
+    }
+    navigator.geolocation.getCurrentPosition(
+        pos => runBuffer(L.latLng(pos.coords.latitude, pos.coords.longitude)),
+        () => alert("Lokasi tidak dapat diambil. Izinkan akses lokasi di browser.")
+    );
+});
+
+document.getElementById("btnBufferClear").addEventListener("click", () => {
+    stopBufferPick();
+    bufferLayer.clearLayers();
+    document.getElementById("bufferTableBody").innerHTML = "";
+    document.getElementById("bufferInfo").textContent = "Pilih titik untuk membuat buffer 1, 3, dan 5 km.";
+});
