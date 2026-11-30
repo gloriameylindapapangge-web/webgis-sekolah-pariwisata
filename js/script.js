@@ -290,7 +290,6 @@ updateStats();
 updateDashboardCharts();
 applyCategoryToMap();
 renderMarkers();
-
         if (allFeatures.length > 0) {
             const pts = allFeatures.map(f => [f.geometry.coordinates[1], f.geometry.coordinates[0]]);
             homeBounds = L.latLngBounds(pts);
