@@ -1215,3 +1215,107 @@ function updateDashboardCharts() {
         });
     }
 }
+function updateDashboardCharts() {
+    if (typeof Chart === "undefined") {
+        console.error("Chart.js belum berhasil dimuat.");
+        return;
+    }
+
+    const dataKecamatan = {};
+
+    allFeatures.forEach(feature => {
+        const p = feature.properties;
+        const kategori = p._kat;
+        const kecamatan = pick(p, "Kecamatan", "KECAMATAN") || "Tidak diketahui";
+
+        if (!dataKecamatan[kecamatan]) {
+            dataKecamatan[kecamatan] = {
+                sekolah: 0,
+                pariwisata: 0
+            };
+        }
+
+        if (kategori === "Sekolah") {
+            dataKecamatan[kecamatan].sekolah++;
+        } else if (kategori === "Pariwisata") {
+            dataKecamatan[kecamatan].pariwisata++;
+        }
+    });
+
+    const labels = Object.keys(dataKecamatan).sort();
+
+    const jumlahSekolah = labels.map(k => dataKecamatan[k].sekolah);
+    const jumlahPariwisata = labels.map(k => dataKecamatan[k].pariwisata);
+
+    // Grafik sekolah berdasarkan kecamatan
+    new Chart(document.getElementById("chartSekolah"), {
+        type: "bar",
+        data: {
+            labels,
+            datasets: [{
+                label: "Jumlah Sekolah",
+                data: jumlahSekolah
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false
+        }
+    });
+
+    // Grafik pariwisata berdasarkan kecamatan
+    new Chart(document.getElementById("chartPariwisata"), {
+        type: "doughnut",
+        data: {
+            labels,
+            datasets: [{
+                label: "Jumlah Pariwisata",
+                data: jumlahPariwisata
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false
+        }
+    });
+
+    // Grafik perbandingan
+    new Chart(document.getElementById("chartPerbandingan"), {
+        type: "bar",
+        data: {
+            labels,
+            datasets: [
+                {
+                    label: "Sekolah",
+                    data: jumlahSekolah
+                },
+                {
+                    label: "Pariwisata",
+                    data: jumlahPariwisata
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false
+        }
+    });
+
+    // Ranking kecamatan berdasarkan jumlah fasilitas
+    const ranking = labels
+        .map(k => ({
+            nama: k,
+            total: dataKecamatan[k].sekolah + dataKecamatan[k].pariwisata
+        }))
+        .sort((a, b) => b.total - a.total);
+
+    const rankingElement = document.getElementById("rankingKecamatan");
+
+    rankingElement.innerHTML = "";
+
+    ranking.forEach(item => {
+        const li = document.createElement("li");
+        li.textContent = `${item.nama}: ${item.total} fasilitas`;
+        rankingElement.appendChild(li);
+    });
+}
