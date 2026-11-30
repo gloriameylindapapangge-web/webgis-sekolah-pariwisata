@@ -286,10 +286,10 @@ fetch(CONFIG.dataUrl)
             if (data.metadata.tahun) document.getElementById("dataYear").textContent = data.metadata.tahun;
             if (data.metadata.catatan) showNotice(data.metadata.catatan);
         }
-
-        updateStats();
-        applyCategoryToMap();
-        renderMarkers();
+updateStats();
+updateDashboardCharts();
+applyCategoryToMap();
+renderMarkers();
 
         if (allFeatures.length > 0) {
             const pts = allFeatures.map(f => [f.geometry.coordinates[1], f.geometry.coordinates[0]]);
