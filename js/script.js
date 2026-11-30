@@ -1030,3 +1030,188 @@ map.on("popupopen", e => {
     box.appendChild(btn);
     e.popup.update();
 });
+
+/* ==========================================================
+   DASHBOARD STATISTIK
+   ========================================================== */
+
+function updateDashboardCharts() {
+    if (typeof Chart === "undefined") {
+        console.error("Chart.js belum berhasil dimuat.");
+        return;
+    }
+
+    const kecamatanData = {};
+
+    // Mengelompokkan data berdasarkan kecamatan
+    allFeatures.forEach(feature => {
+        const p = feature.properties;
+        const kecamatan = pick(p, "Kecamatan", "KECAMATAN");
+
+        if (!kecamatan) return;
+
+        if (!kecamatanData[kecamatan]) {
+            kecamatanData[kecamatan] = {
+                Sekolah: 0,
+                Pariwisata: 0
+            };
+        }
+
+        if (p._kat === "Sekolah") {
+            kecamatanData[kecamatan].Sekolah++;
+        }
+
+        if (p._kat === "Pariwisata") {
+            kecamatanData[kecamatan].Pariwisata++;
+        }
+    });
+
+    const labels = Object.keys(kecamatanData).sort((a, b) =>
+        a.localeCompare(b, "id")
+    );
+
+    const jumlahSekolah = labels.map(k =>
+        kecamatanData[k].Sekolah
+    );
+
+    const jumlahPariwisata = labels.map(k =>
+        kecamatanData[k].Pariwisata
+    );
+
+    const jumlahTotal = labels.map((k, i) =>
+        jumlahSekolah[i] + jumlahPariwisata[i]
+    );
+
+    // Menghapus grafik lama jika fungsi dipanggil ulang
+    ["chartSekolah", "chartPariwisata", "chartPerbandingan"]
+        .forEach(id => {
+            const canvas = document.getElementById(id);
+            if (canvas && Chart.getChart(canvas)) {
+                Chart.getChart(canvas).destroy();
+            }
+        });
+
+    // 1. Grafik sekolah berdasarkan kecamatan
+    const canvasSekolah = document.getElementById("chartSekolah");
+
+    if (canvasSekolah) {
+        new Chart(canvasSekolah, {
+            type: "bar",
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: "Jumlah Sekolah",
+                    data: jumlahSekolah,
+                    backgroundColor: "#2563eb"
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: { precision: 0 }
+                    }
+                }
+            }
+        });
+    }
+
+    // 2. Grafik subkategori pariwisata
+    const kategoriWisata = {};
+
+    allFeatures
+        .filter(f => f.properties._kat === "Pariwisata")
+        .forEach(f => {
+            const subkategori =
+                pick(f.properties, "Sub_Katego", "SUB_KAT") ||
+                "Tidak diketahui";
+
+            kategoriWisata[subkategori] =
+                (kategoriWisata[subkategori] || 0) + 1;
+        });
+
+    const canvasPariwisata =
+        document.getElementById("chartPariwisata");
+
+    if (canvasPariwisata) {
+        new Chart(canvasPariwisata, {
+            type: "doughnut",
+            data: {
+                labels: Object.keys(kategoriWisata),
+                datasets: [{
+                    label: "Jumlah Pariwisata",
+                    data: Object.values(kategoriWisata),
+                    backgroundColor: [
+                        "#f97316",
+                        "#fb923c",
+                        "#fdba74",
+                        "#ea580c",
+                        "#c2410c",
+                        "#9a3412"
+                    ]
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false
+            }
+        });
+    }
+
+    // 3. Perbandingan sekolah dan pariwisata
+    const canvasPerbandingan =
+        document.getElementById("chartPerbandingan");
+
+    if (canvasPerbandingan) {
+        new Chart(canvasPerbandingan, {
+            type: "bar",
+            data: {
+                labels: labels,
+                datasets: [
+                    {
+                        label: "Sekolah",
+                        data: jumlahSekolah,
+                        backgroundColor: "#2563eb"
+                    },
+                    {
+                        label: "Pariwisata",
+                        data: jumlahPariwisata,
+                        backgroundColor: "#f97316"
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: { precision: 0 }
+                    }
+                }
+            }
+        });
+    }
+
+    // 4. Ranking kecamatan
+    const ranking = labels.map((nama, i) => ({
+        nama: nama,
+        total: jumlahTotal[i]
+    })).sort((a, b) => b.total - a.total);
+
+    const rankingBox =
+        document.getElementById("rankingKecamatan");
+
+    if (rankingBox) {
+        rankingBox.innerHTML = "";
+
+        ranking.forEach((item, index) => {
+            const li = document.createElement("li");
+            li.textContent =
+                `${item.nama} — ${item.total} objek`;
+            rankingBox.appendChild(li);
+        });
+    }
+}
