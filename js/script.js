@@ -212,7 +212,7 @@ function renderMarkers() {
 
         const matchKec = currentKecamatan === "Semua" ||
     pick(p, "Kecamatan", "KECAMATAN") === currentKecamatan;
-
+       
 if (matchCategory && matchSearch && matchKec) {
             const [lng, lat] = feature.geometry.coordinates;
             createMarker(feature, L.latLng(lat, lng)).addTo(groups[groupKey(category)]);
