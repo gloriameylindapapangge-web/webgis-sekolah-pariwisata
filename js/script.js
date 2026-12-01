@@ -59,6 +59,18 @@ const osm = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     attribution: "&copy; OpenStreetMap contributors"
 }).addTo(map);
 
+// ---------- Tombol Fullscreen Map ----------
+L.control.fullscreen({
+    position: "topleft",
+    title: "Layar penuh",
+    titleCancel: "Keluar layar penuh",
+    forceSeparateButton: true
+}).addTo(map);
+
+map.on("enterFullscreen exitFullscreen", () => {
+    setTimeout(() => map.invalidateSize(), 200);
+});
+
 // ---------- State ----------
 let allFeatures = [];
 let homeBounds = null;
