@@ -2,11 +2,16 @@
 /* =====================================================
    FITUR TAMBAHAN: PRINT MAP
    File: js/print-map.js
-   Tidak mengganti kode utama WebGIS.
+   Cetak peta dalam satu halaman A4 Landscape.
    ===================================================== */
 
 (function () {
     "use strict";
+
+    let mapElement = null;
+    let originalParent = null;
+    let placeholder = null;
+    let originalStyle = null;
 
     // Membuat panel cetak peta
     function createPrintPanel() {
@@ -50,9 +55,9 @@
         sidePanel.appendChild(card);
     }
 
-    // Menyiapkan tampilan khusus untuk pencetakan
+    // Membuat tampilan khusus pencetakan
     function printMap() {
-        const mapElement = document.getElementById("map");
+        mapElement = document.getElementById("map");
         const info = document.getElementById("printMapInfo");
 
         if (!mapElement) {
@@ -60,11 +65,18 @@
             return;
         }
 
-        if (typeof map !== "undefined") {
-            map.invalidateSize();
-        }
+        // Menyimpan posisi asli peta
+        originalParent = mapElement.parentNode;
+        originalStyle = mapElement.getAttribute("style");
 
-        // Menghindari penambahan style berulang
+        placeholder = document.createComment("Posisi asli peta");
+
+        originalParent.insertBefore(placeholder, mapElement);
+
+        // Memindahkan peta langsung ke body
+        document.body.appendChild(mapElement);
+
+        // Membuat CSS khusus pencetakan
         let printStyle = document.getElementById("printMapStyle");
 
         if (!printStyle) {
@@ -75,27 +87,44 @@
                 @media print {
 
                     @page {
-                        size: landscape;
-                        margin: 10mm;
+                        size: A4 landscape;
+                        margin: 0;
                     }
 
-                    body * {
-                        visibility: hidden !important;
+                    html, body {
+                        width: 297mm !important;
+                        height: 210mm !important;
+                        margin: 0 !important;
+                        padding: 0 !important;
+                        overflow: hidden !important;
                     }
 
-                    #map,
+                    body {
+                        display: flex !important;
+                        align-items: center !important;
+                        justify-content: center !important;
+                    }
+
+                    body > *:not(#map) {
+                        display: none !important;
+                    }
+
+                    body > #map {
+                        display: block !important;
+                        position: relative !important;
+                        width: 277mm !important;
+                        height: 190mm !important;
+                        margin: 0 auto !important;
+                        padding: 0 !important;
+                        overflow: hidden !important;
+                        background: white !important;
+                        visibility: visible !important;
+                        page-break-inside: avoid !important;
+                        break-inside: avoid !important;
+                    }
+
                     #map * {
                         visibility: visible !important;
-                    }
-
-                    #map {
-                        position: fixed !important;
-                        top: 0 !important;
-                        left: 0 !important;
-                        width: 100% !important;
-                        height: 180mm !important;
-                        z-index: 999999 !important;
-                        background: white !important;
                     }
 
                     .leaflet-control-zoom,
@@ -109,23 +138,45 @@
         }
 
         if (info) {
-            info.textContent = "Membuka pengaturan cetak...";
+            info.textContent = "Menyiapkan peta untuk dicetak...";
         }
 
-        // Menunggu peta siap sebelum mencetak
+        // Memperbarui ukuran peta
         setTimeout(function () {
+
             if (typeof map !== "undefined") {
                 map.invalidateSize();
             }
 
             window.print();
-        }, 500);
+
+        }, 700);
     }
 
-    // Mengembalikan tampilan setelah proses cetak
-    window.addEventListener("afterprint", function () {
+    // Mengembalikan peta ke posisi semula
+    function restoreMap() {
+
+        if (mapElement && placeholder && placeholder.parentNode) {
+
+            placeholder.parentNode.insertBefore(
+                mapElement,
+                placeholder
+            );
+
+            placeholder.remove();
+        }
+
+        // Mengembalikan style asli
+        if (mapElement) {
+
+            if (originalStyle === null) {
+                mapElement.removeAttribute("style");
+            } else {
+                mapElement.setAttribute("style", originalStyle);
+            }
+        }
+
         const printStyle = document.getElementById("printMapStyle");
-        const info = document.getElementById("printMapInfo");
 
         if (printStyle) {
             printStyle.remove();
@@ -135,20 +186,33 @@
             map.invalidateSize();
         }
 
+        const info = document.getElementById("printMapInfo");
+
         if (info) {
-            info.textContent =
-                "Peta siap dicetak kembali.";
+            info.textContent = "Peta siap dicetak kembali.";
         }
-    });
+
+        mapElement = null;
+        originalParent = null;
+        placeholder = null;
+        originalStyle = null;
+    }
+
+    // Mengembalikan tampilan setelah pencetakan
+    window.addEventListener("afterprint", restoreMap);
 
     // Menjalankan setelah halaman selesai dimuat
     if (document.readyState === "loading") {
+
         document.addEventListener(
             "DOMContentLoaded",
             createPrintPanel
         );
+
     } else {
+
         createPrintPanel();
+
     }
 
 })();
