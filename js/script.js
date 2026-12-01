@@ -58,6 +58,15 @@ const osm = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 19,
     attribution: "&copy; OpenStreetMap contributors"
 }).addTo(map);
+const satellite = L.tileLayer(
+    "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+    { maxZoom: 19, attribution: "Tiles &copy; Esri" }
+);
+
+const terrain = L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", {
+    maxZoom: 17,
+    attribution: "Map data: &copy; OpenStreetMap, SRTM | Style: &copy; OpenTopoMap"
+});
 
 // ---------- Tombol Fullscreen Map ----------
 L.control.fullscreen({
@@ -75,24 +84,39 @@ map.on("enterFullscreen exitFullscreen", () => {
 let allFeatures = [];
 let homeBounds = null;
 let currentCategory = "Semua";
+let currentKecamatan = "Semua";
 let searchText = "";
 
-// Satu layer group per kategori, agar bisa diatur lewat Layer Control
+function makeCluster(color) {
+    return L.markerClusterGroup({
+        showCoverageOnHover: false,
+        maxClusterRadius: 45,
+        iconCreateFunction: c => L.divIcon({
+            html: `<div style="background:${color};color:#fff;border-radius:50%;width:36px;height:36px;line-height:30px;text-align:center;font-weight:700;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)">${c.getChildCount()}</div>`,
+            className: "",
+            iconSize: [36, 36]
+        })
+    });
+}
+
 const groups = {
-    Sekolah: L.layerGroup(),
-    Pariwisata: L.layerGroup(),
-    Lainnya: L.layerGroup()
+    Sekolah: makeCluster(COLORS.Sekolah),
+    Pariwisata: makeCluster(COLORS.Pariwisata),
+    Lainnya: makeCluster(COLORS.Lainnya)
 };
 
 const layerControl = L.control.layers(
-    { OpenStreetMap: osm },
+    {
+        "Street (OSM)": osm,
+        "Satellite (Esri)": satellite,
+        "Terrain (OpenTopoMap)": terrain
+    },
     {
         "Sekolah": groups.Sekolah,
         "Pariwisata": groups.Pariwisata
     },
     { collapsed: window.innerWidth < 768 }
 ).addTo(map);
-
 // ---------- Fungsi bantu ----------
 function getMarkerColor(category) {
     return COLORS[category] || COLORS.Lainnya;
@@ -186,7 +210,10 @@ function renderMarkers() {
         const name = String(pick(p, "Nama_Objek", "NAMA_OBJ") || "").toLowerCase();
         const matchSearch = query === "" || name.includes(query);
 
-        if (matchCategory && matchSearch) {
+        const matchKec = currentKecamatan === "Semua" ||
+    pick(p, "Kecamatan", "KECAMATAN") === currentKecamatan;
+
+if (matchCategory && matchSearch && matchKec) {
             const [lng, lat] = feature.geometry.coordinates;
             createMarker(feature, L.latLng(lat, lng)).addTo(groups[groupKey(category)]);
             visible++;
@@ -217,6 +244,9 @@ function updateStats() {
     document.getElementById("countSekolah").textContent = count("Sekolah");
     document.getElementById("countPariwisata").textContent = count("Pariwisata");
     document.getElementById("countTotal").textContent = allFeatures.length;
+    document.getElementById("cardCountSekolah").textContent = count("Sekolah");
+    document.getElementById("cardCountPariwisata").textContent = count("Pariwisata");
+    document.getElementById("cardCountTotal").textContent = allFeatures.length;
 }
 
 // ---------- Memuat data GeoJSON utama ----------
@@ -299,6 +329,7 @@ fetch(CONFIG.dataUrl)
             if (data.metadata.catatan) showNotice(data.metadata.catatan);
         }
 updateStats();
+populateKecamatanFilter();
 updateDashboardCharts();
 applyCategoryToMap();
 renderMarkers();
@@ -1330,3 +1361,37 @@ function updateDashboardCharts() {
         rankingElement.appendChild(li);
     });
 }
+// ---------- Filter Kecamatan ----------
+function populateKecamatanFilter() {
+    const sel = document.getElementById("kecFilter");
+    const names = [...new Set(
+        allFeatures
+            .map(f => pick(f.properties, "Kecamatan", "KECAMATAN"))
+            .filter(Boolean)
+    )].sort((a, b) => a.localeCompare(b, "id"));
+
+    sel.innerHTML = '<option value="Semua">Semua kecamatan</option>';
+    names.forEach(n => {
+        const o = document.createElement("option");
+        o.value = n;
+        o.textContent = n;
+        sel.appendChild(o);
+    });
+}
+
+document.getElementById("kecFilter").addEventListener("change", e => {
+    currentKecamatan = e.target.value;
+    renderMarkers();
+
+    const pts = allFeatures
+        .filter(f => currentKecamatan === "Semua" ||
+            pick(f.properties, "Kecamatan", "KECAMATAN") === currentKecamatan)
+        .map(f => [f.geometry.coordinates[1], f.geometry.coordinates[0]]);
+    if (pts.length) map.fitBounds(L.latLngBounds(pts), { padding: [30, 30], maxZoom: 16 });
+});
+
+document.getElementById("resetView").addEventListener("click", () => {
+    document.getElementById("kecFilter").value = "Semua";
+    currentKecamatan = "Semua";
+    renderMarkers();
+});
