@@ -443,3 +443,17 @@ body.dark-mode footer {
     color: #e5e7eb;
     border-color: #374151;
 }
+
+/* Menggelapkan tile peta saat Dark Mode aktif */
+body.dark-mode .leaflet-tile-pane {
+    filter: invert(1) hue-rotate(180deg)
+            brightness(0.85) contrast(0.9);
+    transition: filter 0.3s ease;
+}
+
+/* Marker sekolah dan pariwisata tetap normal */
+body.dark-mode .leaflet-marker-pane,
+body.dark-mode .leaflet-overlay-pane,
+body.dark-mode .leaflet-shadow-pane {
+    filter: none;
+}
