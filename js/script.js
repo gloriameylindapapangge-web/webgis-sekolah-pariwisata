@@ -1239,7 +1239,6 @@ map.on("popupopen", e => {
             rankingBox.appendChild(li);
         });
     }
-}
 function updateDashboardCharts() {
     if (typeof Chart === "undefined") {
         console.error("Chart.js belum berhasil dimuat.");
