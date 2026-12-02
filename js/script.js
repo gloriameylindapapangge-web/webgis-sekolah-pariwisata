@@ -1374,11 +1374,34 @@ document.getElementById("kecFilter").addEventListener("change", e => {
 });
 
 document.getElementById("resetView").addEventListener("click", () => {
-    document.getElementById("kecFilter").value = "Semua";
+    currentCategory = "Semua";
     currentKecamatan = "Semua";
-    renderMarkers();
-});
+    searchText = "";
 
+    // Reset pilihan kategori
+    document.querySelectorAll('input[name="kategori"]').forEach(radio => {
+        radio.checked = radio.value === "Semua";
+    });
+
+    // Reset pencarian
+    document.getElementById("searchInput").value = "";
+
+    // Reset filter kecamatan
+    document.getElementById("kecFilter").value = "Semua";
+
+    // Tampilkan kembali semua marker
+    applyCategoryToMap();
+    renderMarkers();
+
+    // Kembali ke posisi awal
+    if (homeBounds) {
+        map.fitBounds(homeBounds, {
+            padding: [30, 30]
+        });
+    } else {
+        map.setView(CONFIG.center, CONFIG.zoom);
+    }
+});
 /* =====================================
    DARK MODE WEBGIS
    ===================================== */
