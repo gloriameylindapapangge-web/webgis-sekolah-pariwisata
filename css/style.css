@@ -357,3 +357,89 @@ body {
 .route-steps { padding-left: 20px; margin: 8px 0 0; max-height: 220px; overflow-y: auto; font-size: 0.8rem; }
 .route-steps li { padding: 3px 0; }
 .route-btn { margin-top: 8px; width: 100%; }
+
+/* =========================================
+   DARK MODE WEBGIS
+   ========================================= */
+
+body.dark-mode {
+    background-color: #121826;
+    color: #e5e7eb;
+}
+
+/* Header */
+body.dark-mode .app-header {
+    background-color: #111827;
+    color: #f9fafb;
+}
+
+/* Panel samping */
+body.dark-mode .side-panel {
+    background-color: #1f2937;
+    color: #e5e7eb;
+}
+
+/* Kartu dashboard */
+body.dark-mode .card {
+    background-color: #273449;
+    color: #e5e7eb;
+    border-color: #374151;
+}
+
+/* Judul dan teks */
+body.dark-mode h1,
+body.dark-mode h2,
+body.dark-mode h3,
+body.dark-mode p,
+body.dark-mode label {
+    color: #e5e7eb;
+}
+
+/* Input dan pilihan */
+body.dark-mode input,
+body.dark-mode select,
+body.dark-mode textarea {
+    background-color: #111827;
+    color: #f9fafb;
+    border-color: #4b5563;
+}
+
+/* Tombol */
+body.dark-mode button {
+    color: #f9fafb;
+}
+
+/* Tombol header */
+body.dark-mode .header-btn,
+body.dark-mode .panel-toggle {
+    background-color: #374151;
+    border-color: #4b5563;
+}
+
+/* Legenda peta */
+body.dark-mode .legend,
+body.dark-mode .map-legend {
+    background-color: #1f2937;
+    color: #f9fafb;
+    border-color: #374151;
+}
+
+/* Popup Leaflet */
+body.dark-mode .leaflet-popup-content-wrapper,
+body.dark-mode .leaflet-popup-tip {
+    background-color: #1f2937;
+    color: #f9fafb;
+}
+
+/* Kontrol peta */
+body.dark-mode .leaflet-control {
+    background-color: #1f2937;
+    color: #f9fafb;
+}
+
+/* Footer */
+body.dark-mode footer {
+    background-color: #111827;
+    color: #e5e7eb;
+    border-color: #374151;
+}
