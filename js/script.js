@@ -574,17 +574,91 @@ map.on("click", e => {
     setOrigin(e.latlng);
 });
 
-// Lokasi pengguna (butuh HTTPS; GitHub Pages sudah HTTPS)
+
+ // Lokasi pengguna (GPS)
+let myLocationMarker = null;
+let myLocationAccuracy = null;
+
 document.getElementById("btnMyLocation").addEventListener("click", () => {
     if (!navigator.geolocation) {
-        alert("Browser tidak mendukung geolokasi.");
+        alert("Browser tidak mendukung fitur lokasi.");
         return;
     }
+
+    document.getElementById("distInfo").textContent =
+        "Sedang mengambil lokasi GPS...";
+
     navigator.geolocation.getCurrentPosition(
-        pos => setOrigin(L.latLng(pos.coords.latitude, pos.coords.longitude)),
-        () => alert("Lokasi tidak dapat diambil. Izinkan akses lokasi di browser.")
+        position => {
+            const lat = position.coords.latitude;
+            const lng = position.coords.longitude;
+            const accuracy = position.coords.accuracy;
+
+            const myLatLng = L.latLng(lat, lng);
+
+            if (myLocationMarker) {
+                map.removeLayer(myLocationMarker);
+            }
+
+            if (myLocationAccuracy) {
+                map.removeLayer(myLocationAccuracy);
+            }
+
+            myLocationMarker = L.circleMarker(myLatLng, {
+                radius: 9,
+                color: "#ffffff",
+                weight: 3,
+                fillColor: "#2563eb",
+                fillOpacity: 1
+            }).addTo(map);
+
+            myLocationMarker.bindPopup(`
+                <strong>📍 Lokasi Saya</strong><br>
+                Latitude: ${lat.toFixed(6)}<br>
+                Longitude: ${lng.toFixed(6)}<br>
+                Akurasi: ${Math.round(accuracy)} meter
+            `).openPopup();
+
+            myLocationAccuracy = L.circle(myLatLng, {
+                radius: accuracy,
+                color: "#2563eb",
+                weight: 1,
+                fillColor: "#3b82f6",
+                fillOpacity: 0.12
+            }).addTo(map);
+
+            map.setView(myLatLng, 16);
+
+            // Jadikan lokasi saya sebagai titik analisis jarak
+            setOrigin(myLatLng);
+
+            document.getElementById("distInfo").textContent =
+                `Lokasi berhasil ditemukan. Akurasi GPS ±${Math.round(accuracy)} meter.`;
+        },
+
+        error => {
+            let pesan = "Lokasi tidak dapat ditemukan.";
+
+            if (error.code === 1) {
+                pesan = "Izin lokasi ditolak. Aktifkan izin lokasi browser.";
+            } else if (error.code === 2) {
+                pesan = "Lokasi tidak tersedia. Periksa GPS atau internet.";
+            } else if (error.code === 3) {
+                pesan = "Waktu pengambilan lokasi habis. Coba lagi.";
+            }
+
+            alert(pesan);
+            document.getElementById("distInfo").textContent = pesan;
+        },
+
+        {
+            enableHighAccuracy: true,
+            timeout: 15000,
+            maximumAge: 0
+        }
     );
 });
+
 
 // Hitung ulang saat kategori atau radius diubah
 document.getElementById("distCategory").addEventListener("change", runDistanceAnalysis);
