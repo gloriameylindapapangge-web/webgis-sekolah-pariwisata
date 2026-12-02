@@ -1180,16 +1180,6 @@ map.on("popupopen", e => {
    DASHBOARD STATISTIK
    ========================================================== */
 
-
-    // Menghapus grafik lama jika fungsi dipanggil ulang
-    ["chartSekolah", "chartPariwisata", "chartPerbandingan"]
-        .forEach(id => {
-            const canvas = document.getElementById(id);
-            if (canvas && Chart.getChart(canvas)) {
-                Chart.getChart(canvas).destroy();
-            }
-        });
-
     // 1. Grafik sekolah berdasarkan kecamatan
     const canvasSekolah = document.getElementById("chartSekolah");
 
