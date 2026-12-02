@@ -68,6 +68,18 @@ const terrain = L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", 
     attribution: "Map data: &copy; OpenStreetMap, SRTM | Style: &copy; OpenTopoMap"
 });
 
+if (enabled) {
+    if (map.hasLayer(osm)) {
+        map.removeLayer(osm);
+        map.addLayer(darkMatter);
+    }
+} else {
+    if (map.hasLayer(darkMatter)) {
+        map.removeLayer(darkMatter);
+        map.addLayer(osm);
+    }
+}
+
 // ---------- Tombol Fullscreen Map ----------
 L.control.fullscreen({
     position: "topleft",
