@@ -1395,3 +1395,34 @@ document.getElementById("resetView").addEventListener("click", () => {
     currentKecamatan = "Semua";
     renderMarkers();
 });
+
+/* =====================================
+   DARK MODE WEBGIS
+   ===================================== */
+
+const darkModeToggle = document.getElementById("darkModeToggle");
+
+function setDarkMode(enabled) {
+    document.body.classList.toggle("dark-mode", enabled);
+
+    if (darkModeToggle) {
+        darkModeToggle.textContent = enabled ? "☀️" : "🌙";
+
+        darkModeToggle.title = enabled
+            ? "Aktifkan mode terang"
+            : "Aktifkan mode gelap";
+    }
+
+    localStorage.setItem("darkMode", enabled ? "true" : "false");
+}
+
+if (darkModeToggle) {
+    darkModeToggle.addEventListener("click", function () {
+        const darkModeAktif =
+            document.body.classList.contains("dark-mode");
+
+        setDarkMode(!darkModeAktif);
+    });
+}
+
+setDarkMode(localStorage.getItem("darkMode") === "true");
