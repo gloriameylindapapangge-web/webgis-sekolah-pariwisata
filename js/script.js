@@ -1106,52 +1106,6 @@ map.on("popupopen", e => {
    DASHBOARD STATISTIK
    ========================================================== */
 
-function updateDashboardCharts() {
-    if (typeof Chart === "undefined") {
-        console.error("Chart.js belum berhasil dimuat.");
-        return;
-    }
-
-    const kecamatanData = {};
-
-    // Mengelompokkan data berdasarkan kecamatan
-    allFeatures.forEach(feature => {
-        const p = feature.properties;
-        const kecamatan = pick(p, "Kecamatan", "KECAMATAN");
-
-        if (!kecamatan) return;
-
-        if (!kecamatanData[kecamatan]) {
-            kecamatanData[kecamatan] = {
-                Sekolah: 0,
-                Pariwisata: 0
-            };
-        }
-
-        if (p._kat === "Sekolah") {
-            kecamatanData[kecamatan].Sekolah++;
-        }
-
-        if (p._kat === "Pariwisata") {
-            kecamatanData[kecamatan].Pariwisata++;
-        }
-    });
-
-    const labels = Object.keys(kecamatanData).sort((a, b) =>
-        a.localeCompare(b, "id")
-    );
-
-    const jumlahSekolah = labels.map(k =>
-        kecamatanData[k].Sekolah
-    );
-
-    const jumlahPariwisata = labels.map(k =>
-        kecamatanData[k].Pariwisata
-    );
-
-    const jumlahTotal = labels.map((k, i) =>
-        jumlahSekolah[i] + jumlahPariwisata[i]
-    );
 
     // Menghapus grafik lama jika fungsi dipanggil ulang
     ["chartSekolah", "chartPariwisata", "chartPerbandingan"]
