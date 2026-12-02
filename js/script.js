@@ -1180,12 +1180,14 @@ map.on("popupopen", e => {
    DASHBOARD STATISTIK
    ========================================================== */
 
-function updateDashboardCharts() {
-    if (typeof Chart === "undefined") {
-        console.error("Chart.js belum berhasil dimuat.");
-        return;
-    }
-
+// Menghapus grafik lama jika fungsi dipanggil ulang
+    ["chartSekolah", "chartPariwisata", "chartPerbandingan"]
+        .forEach(id => {
+            const canvas = document.getElementById(id);
+            if (canvas && Chart.getChart(canvas)) {
+                Chart.getChart(canvas).destroy();
+            }
+        });
     const dataKecamatan = {};
     // 1. Grafik sekolah berdasarkan kecamatan
     const canvasSekolah = document.getElementById("chartSekolah");
