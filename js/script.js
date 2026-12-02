@@ -51,36 +51,34 @@ const ICONS = {
     Lainnya: makeIcon("lainnya.svg")
 };
 
-// ---------- Peta dan basemap ----------
-// Peta dasar terang
+// ---------- Tombol Fullscreen Map ----------
+
+ // ---------- Peta dan basemap ----------
+
+// Membuat objek peta Leaflet
+const map = L.map("map").setView(
+    CONFIG.center,
+    CONFIG.zoom
+);
+
+// Peta dasar OpenStreetMap
 const osm = L.tileLayer(
     "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
     {
         maxZoom: 19,
         attribution: "&copy; OpenStreetMap contributors"
     }
-);
+).addTo(map);
 
 // Peta dasar gelap
 const darkMatter = L.tileLayer(
     "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
     {
         maxZoom: 20,
-        attribution: '&copy; OpenStreetMap contributors &copy; CARTO'
+        attribution: "&copy; OpenStreetMap contributors &copy; CARTO"
     }
-).addTo(map);
+);
 
-if (enabled) {
-    if (map.hasLayer(osm)) {
-        map.removeLayer(osm);
-        map.addLayer(darkMatter);
-    }
-} else {
-    if (map.hasLayer(darkMatter)) {
-        map.removeLayer(darkMatter);
-        map.addLayer(osm);
-    }
-}
 
 // ---------- Tombol Fullscreen Map ----------
 L.control.fullscreen({
