@@ -52,21 +52,23 @@ const ICONS = {
 };
 
 // ---------- Peta dan basemap ----------
-const map = L.map("map").setView(CONFIG.center, CONFIG.zoom);
-
-const osm = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    maxZoom: 19,
-    attribution: "&copy; OpenStreetMap contributors"
-}).addTo(map);
-const satellite = L.tileLayer(
-    "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-    { maxZoom: 19, attribution: "Tiles &copy; Esri" }
+// Peta dasar terang
+const osm = L.tileLayer(
+    "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+    {
+        maxZoom: 19,
+        attribution: "&copy; OpenStreetMap contributors"
+    }
 );
 
-const terrain = L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", {
-    maxZoom: 17,
-    attribution: "Map data: &copy; OpenStreetMap, SRTM | Style: &copy; OpenTopoMap"
-});
+// Peta dasar gelap
+const darkMatter = L.tileLayer(
+    "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
+    {
+        maxZoom: 20,
+        attribution: '&copy; OpenStreetMap contributors &copy; CARTO'
+    }
+).addTo(map);
 
 if (enabled) {
     if (map.hasLayer(osm)) {
