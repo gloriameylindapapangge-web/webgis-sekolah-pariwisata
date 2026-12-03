@@ -110,6 +110,56 @@ map.on("enterFullscreen exitFullscreen", () => {
     setTimeout(() => map.invalidateSize(), 200);
 });
 
+// ---------- URL Permalink State Management ----------
+function updatePermalink() {
+    const center = map.getCenter();
+    const zoom = map.getZoom();
+    const hash = `#lat=${center.lat.toFixed(5)}&lng=${center.lng.toFixed(5)}&zoom=${zoom}&cat=${encodeURIComponent(currentCategory)}&kec=${encodeURIComponent(currentKecamatan)}&search=${encodeURIComponent(searchText)}`;
+    history.replaceState(null, null, hash);
+}
+
+function loadPermalink() {
+    const hash = window.location.hash;
+    if (!hash || hash.length < 2) return false;
+    try {
+        const params = new URLSearchParams(hash.substring(1));
+        const lat = parseFloat(params.get("lat"));
+        const lng = parseFloat(params.get("lng"));
+        const zoom = parseInt(params.get("zoom"));
+        const cat = params.get("cat");
+        const kec = params.get("kec");
+        const search = params.get("search");
+
+        let restored = false;
+        if (!isNaN(lat) && !isNaN(lng) && !isNaN(zoom)) {
+            map.setView([lat, lng], zoom);
+            restored = true;
+        }
+        if (cat) {
+            currentCategory = decodeURIComponent(cat);
+            const radio = document.querySelector(`input[name="kategori"][value="${currentCategory}"]`);
+            if (radio) radio.checked = true;
+            updateChipActiveState(currentCategory);
+            applyCategoryToMap();
+        }
+        if (kec) {
+            currentKecamatan = decodeURIComponent(kec);
+            const kecSelect = document.getElementById("kecFilter");
+            if (kecSelect) kecSelect.value = currentKecamatan;
+        }
+        if (search) {
+            searchText = decodeURIComponent(search);
+            if (searchInput) searchInput.value = searchText;
+            if (mapSearchInput) mapSearchInput.value = searchText;
+        }
+        return restored;
+    } catch (e) {
+        return false;
+    }
+}
+
+map.on("moveend zoomend", updatePermalink);
+
 // ---------- State ----------
 let allFeatures = [];
 let homeBounds = null;
@@ -674,7 +724,9 @@ function processGeoJsonData(data) {
     applyCategoryToMap();
     renderMarkers();
 
-    if (allFeatures.length > 0) {
+    const permalinkRestored = loadPermalink();
+
+    if (!permalinkRestored && allFeatures.length > 0) {
         const pts = allFeatures.map(f => [f.geometry.coordinates[1], f.geometry.coordinates[0]]);
         homeBounds = L.latLngBounds(pts);
         map.fitBounds(homeBounds, { padding: [30, 30] });
@@ -949,37 +1001,37 @@ map.on("click", e => {
 });
 
 
- // Lokasi pengguna (GPS)
+ // Lokasi pengguna (GPS & Live Tracking)
 let myLocationMarker = null;
 let myLocationAccuracy = null;
+let watchId = null;
 
 document.getElementById("btnMyLocation").addEventListener("click", () => {
     if (!navigator.geolocation) {
-        alert("Browser tidak mendukung fitur lokasi.");
+        showToast("Browser tidak mendukung fitur lokasi GPS.", "error");
         return;
     }
 
-    document.getElementById("distInfo").textContent =
-        "Sedang mengambil lokasi GPS...";
+    showToast("Memulai pelacakan GPS live...", "info");
+    document.getElementById("distInfo").textContent = "Mencari posisi GPS Anda secara akurat...";
 
-    navigator.geolocation.getCurrentPosition(
+    if (watchId !== null) {
+        navigator.geolocation.clearWatch(watchId);
+        watchId = null;
+    }
+
+    watchId = navigator.geolocation.watchPosition(
         position => {
             const lat = position.coords.latitude;
             const lng = position.coords.longitude;
             const accuracy = position.coords.accuracy;
-
             const myLatLng = L.latLng(lat, lng);
 
-            if (myLocationMarker) {
-                map.removeLayer(myLocationMarker);
-            }
-
-            if (myLocationAccuracy) {
-                map.removeLayer(myLocationAccuracy);
-            }
+            if (myLocationMarker) map.removeLayer(myLocationMarker);
+            if (myLocationAccuracy) map.removeLayer(myLocationAccuracy);
 
             myLocationMarker = L.circleMarker(myLatLng, {
-                radius: 9,
+                radius: 10,
                 color: "#ffffff",
                 weight: 3,
                 fillColor: "#2563eb",
@@ -987,39 +1039,36 @@ document.getElementById("btnMyLocation").addEventListener("click", () => {
             }).addTo(map);
 
             myLocationMarker.bindPopup(`
-                <strong>📍 Lokasi Saya</strong><br>
-                Latitude: ${lat.toFixed(6)}<br>
-                Longitude: ${lng.toFixed(6)}<br>
-                Akurasi: ${Math.round(accuracy)} meter
-            `).openPopup();
+                <strong>📍 Lokasi Anda (Live GPS)</strong><br>
+                Lat: ${lat.toFixed(6)}<br>
+                Lng: ${lng.toFixed(6)}<br>
+                Akurasi: ±${Math.round(accuracy)} m
+            `);
 
             myLocationAccuracy = L.circle(myLatLng, {
                 radius: accuracy,
                 color: "#2563eb",
                 weight: 1,
                 fillColor: "#3b82f6",
-                fillOpacity: 0.12
+                fillOpacity: 0.15
             }).addTo(map);
 
-            map.setView(myLatLng, 16);
-
-            // Jadikan lokasi saya sebagai titik analisis jarak
+            map.setView(myLatLng, 17, { animate: true });
             setOrigin(myLatLng);
-
-            document.getElementById("distInfo").textContent =
-                `Lokasi berhasil ditemukan. Akurasi GPS ±${Math.round(accuracy)} meter.`;
+            document.getElementById("distInfo").textContent = `Live GPS aktif. Akurasi ±${Math.round(accuracy)} meter.`;
+            showToast("Lokasi GPS diperbarui", "success");
         },
-
         error => {
-            let pesan = "Lokasi tidak dapat ditemukan.";
-
-            if (error.code === 1) {
-                pesan = "Izin lokasi ditolak. Aktifkan izin lokasi browser.";
-            } else if (error.code === 2) {
-                pesan = "Lokasi tidak tersedia. Periksa GPS atau internet.";
-            } else if (error.code === 3) {
-                pesan = "Waktu pengambilan lokasi habis. Coba lagi.";
-            }
+            let pesan = "Gagal melacak lokasi.";
+            if (error.code === 1) pesan = "Izin lokasi ditolak pengguna.";
+            else if (error.code === 2) pesan = "GPS tidak tersedia.";
+            else if (error.code === 3) pesan = "Waktu tunggu GPS habis.";
+            showToast(pesan, "error");
+            document.getElementById("distInfo").textContent = pesan;
+        },
+        { enableHighAccuracy: true, maximumAge: 10000, timeout: 15000 }
+    );
+});
 
             alert(pesan);
             document.getElementById("distInfo").textContent = pesan;
