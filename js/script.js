@@ -537,8 +537,11 @@ function createMarker(feature, latlng) {
 
 function showNotice(text) {
     const box = document.getElementById("dataNotice");
-    document.getElementById("dataNoticeText").textContent = text;
-    box.hidden = false;
+    const noticeText = document.getElementById("dataNoticeText");
+    if (box && noticeText) {
+        noticeText.textContent = text;
+        box.hidden = false;
+    }
 }
 
 // ---------- Render marker berdasarkan filter + pencarian ----------
@@ -566,7 +569,8 @@ if (matchCategory && matchSearch && matchKec) {
         }
     });
 
-    document.getElementById("countVisible").textContent = visible;
+    const elCountVisible = document.getElementById("countVisible");
+    if (elCountVisible) elCountVisible.textContent = visible;
 }
 
 // Sinkronkan layer group di peta dengan pilihan filter
@@ -889,27 +893,32 @@ document.querySelectorAll('input[name="kategori"]').forEach(radio => {
     });
 });
 
-document.getElementById("resetView").addEventListener("click", () => {
-    if (homeBounds) {
-        map.fitBounds(homeBounds, { padding: [30, 30] });
-    } else {
-        map.setView(CONFIG.center, CONFIG.zoom);
-    }
-    showToast("Peta dikembalikan ke posisi awal wilayah", "info");
-});
+const resetViewBtn = document.getElementById("resetView");
+if (resetViewBtn) {
+    resetViewBtn.addEventListener("click", () => {
+        if (homeBounds) {
+            map.fitBounds(homeBounds, { padding: [30, 30] });
+        } else {
+            map.setView(CONFIG.center, CONFIG.zoom);
+        }
+        showToast("Peta dikembalikan ke posisi awal wilayah", "info");
+    });
+}
 
 // Tombol panel (mobile)
 const panel = document.getElementById("sidePanel");
 const toggle = document.getElementById("panelToggle");
 
-toggle.addEventListener("click", () => {
-    const collapsed = panel.classList.toggle("is-collapsed");
-    toggle.setAttribute("aria-expanded", String(!collapsed));
-    setTimeout(() => map.invalidateSize(), 200);
-});
+if (toggle && panel) {
+    toggle.addEventListener("click", () => {
+        const collapsed = panel.classList.toggle("is-collapsed");
+        toggle.setAttribute("aria-expanded", String(!collapsed));
+        setTimeout(() => map.invalidateSize(), 200);
+    });
+}
 
 // Panel tertutup otomatis di layar kecil agar peta luas
-if (window.innerWidth <= 768) {
+if (window.innerWidth <= 768 && panel && toggle) {
     panel.classList.add("is-collapsed");
     toggle.setAttribute("aria-expanded", "false");
     setTimeout(() => map.invalidateSize(), 100);
@@ -1772,6 +1781,7 @@ function updateDashboardCharts() {
 // ---------- Filter Kecamatan ----------
 function populateKecamatanFilter() {
     const sel = document.getElementById("kecFilter");
+    if (!sel) return;
     const names = [...new Set(
         allFeatures
             .map(f => pick(f.properties, "Kecamatan", "KECAMATAN"))
@@ -1787,16 +1797,19 @@ function populateKecamatanFilter() {
     });
 }
 
-document.getElementById("kecFilter").addEventListener("change", e => {
-    currentKecamatan = e.target.value;
-    renderMarkers();
+const kecFilterEl = document.getElementById("kecFilter");
+if (kecFilterEl) {
+    kecFilterEl.addEventListener("change", e => {
+        currentKecamatan = e.target.value;
+        renderMarkers();
 
-    const pts = allFeatures
-        .filter(f => currentKecamatan === "Semua" ||
-            pick(f.properties, "Kecamatan", "KECAMATAN") === currentKecamatan)
-        .map(f => [f.geometry.coordinates[1], f.geometry.coordinates[0]]);
-    if (pts.length) map.fitBounds(L.latLngBounds(pts), { padding: [30, 30], maxZoom: 16 });
-});
+        const pts = allFeatures
+            .filter(f => currentKecamatan === "Semua" ||
+                pick(f.properties, "Kecamatan", "KECAMATAN") === currentKecamatan)
+            .map(f => [f.geometry.coordinates[1], f.geometry.coordinates[0]]);
+        if (pts.length) map.fitBounds(L.latLngBounds(pts), { padding: [30, 30], maxZoom: 16 });
+    });
+}
 
 document.getElementById("resetView").addEventListener("click", () => {
     currentCategory = "Semua";
