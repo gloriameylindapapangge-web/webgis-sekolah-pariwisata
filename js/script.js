@@ -1096,17 +1096,6 @@ document.getElementById("btnMyLocation").addEventListener("click", () => {
     );
 });
 
-            alert(pesan);
-            document.getElementById("distInfo").textContent = pesan;
-        },
-
-        {
-            enableHighAccuracy: true,
-            timeout: 15000,
-            maximumAge: 0
-        }
-    );
-});
 
 
 // Hitung ulang saat kategori atau radius diubah
