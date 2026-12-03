@@ -912,12 +912,20 @@ const toggle = document.getElementById("panelToggle");
 if (panel && toggle) {
     panel.classList.add("is-collapsed");
     toggle.setAttribute("aria-expanded", "false");
-    setTimeout(() => map.invalidateSize(), 200);
+    setTimeout(() => {
+        if (typeof map !== 'undefined' && map) {
+            map.invalidateSize();
+        }
+    }, 300);
 
     toggle.addEventListener("click", () => {
         const collapsed = panel.classList.toggle("is-collapsed");
         toggle.setAttribute("aria-expanded", String(!collapsed));
-        setTimeout(() => map.invalidateSize(), 200);
+        setTimeout(() => {
+            if (typeof map !== 'undefined' && map) {
+                map.invalidateSize();
+            }
+        }, 300);
     });
 }
 
