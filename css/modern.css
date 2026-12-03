@@ -1,4 +1,8 @@
 /* ==========================================================
-   WEBGIS SEKOLAH & PARIWISATA - MODERN CSS IMPORT
+   modern.css - sengaja dikosongkan.
+   Seluruh gaya (dasar + tema modern) kini ada di css/style.css.
+   File ini dipertahankan agar <link> di index.html tetap valid
+   dan tidak lagi meng-import style.css dua kali.
+   Tambahkan penyesuaian kecil Anda di sini bila perlu.
    ========================================================== */
-@import url('style.css');
+ 
