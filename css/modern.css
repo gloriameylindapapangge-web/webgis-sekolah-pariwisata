@@ -871,7 +871,7 @@ select.search-input {
     height: 100%;
 }
 
-/* FLOATING TOP SEARCH BAR & CHIPS OVER MAP */
+/* FLOATING TOP SEARCH BAR & CHIPS & BADGE OVER MAP */
 .map-top-bar {
     position: absolute !important;
     top: 16px;
@@ -978,11 +978,11 @@ button.chip-btn.chip-pariwisata.active,
     box-shadow: 0 4px 12px rgba(249, 115, 22, 0.35);
 }
 
-/* Quick Floating Badge di Peta */
+/* Quick Floating Badge di Peta (INLINE DI DALAM MAP TOP BAR) */
 .map-floating-badge {
-    position: absolute !important;
-    top: 16px;
-    right: 16px;
+    position: relative !important;
+    top: auto !important;
+    right: auto !important;
     z-index: 500;
     background: rgba(15, 23, 42, 0.85);
     backdrop-filter: blur(12px);
@@ -992,12 +992,13 @@ button.chip-btn.chip-pariwisata.active,
     border-radius: var(--radius-pill);
     font-size: 0.82rem;
     font-weight: 600;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
-    display: flex;
+    box-shadow: var(--shadow-sm);
+    display: inline-flex;
     align-items: center;
     gap: 8px;
     border: 1px solid rgba(255, 255, 255, 0.15);
     pointer-events: none;
+    white-space: nowrap;
 }
 
 .badge-dot {
@@ -1040,10 +1041,22 @@ button.chip-btn.chip-pariwisata.active,
     background-color: var(--surface-2) !important;
 }
 
-.leaflet-control-layers,
+.leaflet-control-layers {
+    background: rgba(255, 255, 255, 0.94) !important;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--border) !important;
+    border-radius: var(--radius-md) !important;
+    box-shadow: var(--shadow-md) !important;
+    padding: 10px 14px !important;
+    color: var(--text-main) !important;
+    margin-top: 12px !important;
+    margin-right: 12px !important;
+}
+
 .legend,
 .theme-legend {
-    background: rgba(255, 255, 255, 0.92) !important;
+    background: rgba(255, 255, 255, 0.94) !important;
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
     border: 1px solid var(--border) !important;
@@ -1051,7 +1064,8 @@ button.chip-btn.chip-pariwisata.active,
     box-shadow: var(--shadow-md) !important;
     padding: 12px 16px !important;
     color: var(--text-main) !important;
-    margin: 10px !important;
+    margin-bottom: 16px !important;
+    margin-right: 12px !important;
 }
 
 .legend h4,
@@ -1503,8 +1517,6 @@ button.chip-btn.chip-pariwisata.active,
     }
 
     .map-floating-badge {
-        top: 10px;
-        right: 10px;
         font-size: 0.75rem;
         padding: 6px 12px;
     }
