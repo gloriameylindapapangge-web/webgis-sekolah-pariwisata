@@ -905,23 +905,20 @@ if (resetViewBtn) {
     });
 }
 
-// Tombol panel (mobile)
+// Tombol panel (default collapsed agar peta tampil penuh seperti screenshot)
 const panel = document.getElementById("sidePanel");
 const toggle = document.getElementById("panelToggle");
 
-if (toggle && panel) {
+if (panel && toggle) {
+    panel.classList.add("is-collapsed");
+    toggle.setAttribute("aria-expanded", "false");
+    setTimeout(() => map.invalidateSize(), 200);
+
     toggle.addEventListener("click", () => {
         const collapsed = panel.classList.toggle("is-collapsed");
         toggle.setAttribute("aria-expanded", String(!collapsed));
         setTimeout(() => map.invalidateSize(), 200);
     });
-}
-
-// Panel tertutup otomatis di layar kecil agar peta luas
-if (window.innerWidth <= 768 && panel && toggle) {
-    panel.classList.add("is-collapsed");
-    toggle.setAttribute("aria-expanded", "false");
-    setTimeout(() => map.invalidateSize(), 100);
 }
 
 window.addEventListener("resize", () => map.invalidateSize());
