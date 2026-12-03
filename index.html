@@ -430,6 +430,10 @@
                     if (activePane) {
                         activePane.classList.add('active');
                     }
+
+                    if (typeof map !== 'undefined' && map) {
+                        setTimeout(() => map.invalidateSize(), 200);
+                    }
                 });
             });
 
