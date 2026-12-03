@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>WebGIS Sekolah & Pariwisata</title>
+    <title>WebGIS Sekolah dan Pariwisata - Kota Kotamobagu</title>
 
     <!-- Google Fonts: Plus Jakarta Sans -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -22,455 +22,307 @@
 </head>
 <body>
   
-    <!-- Header Utama Top Navbar -->
+    <!-- Header Utama (Biru Solid Sesuai Screenshot) -->
     <header class="app-header">
         <div class="header-brand">
             <div class="brand-icon">🗺️</div>
             <div class="app-header__text">
-                <h1 id="brandTitle">WebGIS Sitaro</h1>
-                <p id="brandSubtitle">Kepulauan Siau Tagulandang Biaro</p>
+                <h1>WebGIS Sekolah & Pariwisata</h1>
+                <p>Sistem Informasi Geografis Kota Kotamobagu</p>
             </div>
         </div>
 
-        <!-- Top Navigation Links -->
-        <nav class="top-nav" role="tablist" aria-label="Navigasi Utama">
-            <button class="nav-link active" data-view="view-home" type="button" role="tab" aria-selected="true">
-                Beranda
-            </button>
-            <button class="nav-link" data-view="view-map" type="button" role="tab" aria-selected="false">
-                Peta Interaktif
-            </button>
-            <button class="nav-link" data-view="view-stats" type="button" role="tab" aria-selected="false">
-                Statistik
-            </button>
-            <button class="nav-link" data-view="view-spatial" type="button" role="tab" aria-selected="false">
-                Analisis GIS
-            </button>
-            <button class="nav-link" data-view="view-data" type="button" role="tab" aria-selected="false">
-                Data & Laporan
-            </button>
-        </nav>
+        <div class="header-center-info">
+            <span class="region-chip">📍 <span id="regionName">Kota Kotamobagu, Sulawesi Utara</span></span>
+        </div>
 
         <div class="header-actions">
             <button id="darkModeToggle" class="header-btn" type="button" title="Mode Gelap / Terang">
-                ☀️
+                🌙
             </button>
-            <button id="infoToggle" class="header-btn" type="button" title="Informasi Aplikasi">
-                ℹ️
+            <button id="panelToggle" class="panel-toggle" type="button" aria-expanded="true" aria-controls="sidePanel">
+                <span class="toggle-icon">☰</span> <span class="toggle-text">Panel</span>
             </button>
         </div>
     </header>
 
-    <!-- Main Content Views Container -->
     <main class="app-main">
+        <!-- Sidebar Panel -->
+        <aside id="sidePanel" class="side-panel">
 
-        <!-- VIEW 1: BERANDA (HOME LANDING PAGE) -->
-        <section id="view-home" class="view-page active">
+            <!-- Tab Navigasi Panel (Ikhtisar, Grafik, Spasial, Ekspor) -->
+            <nav class="panel-tabs" role="tablist" aria-label="Navigasi Panel">
+                <button class="tab-btn active" data-tab="tab-overview" type="button" role="tab" aria-selected="true">
+                    <span class="tab-icon">📌</span> Ikhtisar
+                </button>
+                <button class="tab-btn" data-tab="tab-stats" type="button" role="tab" aria-selected="false">
+                    <span class="tab-icon">📊</span> Grafik
+                </button>
+                <button class="tab-btn" data-tab="tab-spatial" type="button" role="tab" aria-selected="false">
+                    <span class="tab-icon">📏</span> Spasial
+                </button>
+                <button class="tab-btn" data-tab="tab-export" type="button" role="tab" aria-selected="false">
+                    <span class="tab-icon">💾</span> Ekspor
+                </button>
+            </nav>
 
-            <!-- Hero Banner Section -->
-            <div class="hero-section">
-                <div class="hero-overlay"></div>
-                <div class="hero-content">
-                    <h1 class="hero-title">
-                        <span>Pemetaan Spasial</span>
-                        <span class="hero-highlight">Sekolah & Pariwisata</span>
-                        <span id="heroRegionTitle">Kepulauan Sitaro</span>
-                    </h1>
-                    <p class="hero-subtitle">
-                        Sistem Informasi Geografis interaktif yang memetakan <strong id="heroTotalCount">100</strong> titik fasilitas pendidikan dan destinasi pariwisata di <strong id="heroKecCount">10</strong> kecamatan pada gugus wilayah <span id="heroRegionText">Kepulauan Siau, Tagulandang, dan Biaro</span>.
-                    </p>
-                    <div class="hero-actions">
-                        <button class="btn btn-hero-primary hero-nav-btn" data-target="view-map" type="button">
-                            Buka Peta Interaktif →
-                        </button>
-                        <button class="btn btn-hero-secondary hero-nav-btn" data-target="view-stats" type="button">
-                            Lihat Statistik
-                        </button>
-                    </div>
-                </div>
-            </div>
+            <div class="tab-content">
+                <!-- TAB 1: IKHTISAR & FILTER -->
+                <div id="tab-overview" class="tab-pane active" role="tabpanel">
 
-            <!-- Stats Summary Bar Container -->
-            <div class="hero-stats-wrapper">
-                <div class="hero-stats-bar">
-                    <div class="stat-summary-col">
-                        <h2 id="statTotalHero">100</h2>
-                        <p class="stat-summary-label">Total Objek Terpetakan</p>
-                        <span class="stat-summary-sub">WGS 1984 • EPSG:4326</span>
-                    </div>
-                    <div class="stat-summary-col">
-                        <h2 id="statSekolahHero">62</h2>
-                        <p class="stat-summary-label"><span class="dot dot--sekolah"></span> Fasilitas Sekolah</p>
-                        <span class="stat-summary-sub">Proporsi <strong id="heroSekolahPct">62%</strong></span>
-                    </div>
-                    <div class="stat-summary-col">
-                        <h2 id="statWisataHero">38</h2>
-                        <p class="stat-summary-label"><span class="dot dot--pariwisata"></span> Destinasi Pariwisata</p>
-                        <span class="stat-summary-sub">Proporsi <strong id="heroWisataPct">38%</strong></span>
-                    </div>
-                    <div class="stat-summary-col">
-                        <h2 id="statKecHero">10</h2>
-                        <p class="stat-summary-label">Wilayah Kecamatan</p>
-                        <span class="stat-summary-sub">Terpadat: <strong id="heroKecTerpadat">Kec. Siau Timur (17 objek)</strong></span>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Modul Kerja Utama Section -->
-            <div class="modules-container">
-                <div class="modules-header">
-                    <div class="accent-bar"></div>
-                    <div>
-                        <h2>Modul Kerja Utama</h2>
-                        <p>Pilih ruang kerja sesuai kebutuhan eksplorasi peta, statistik wilayah, analisis spasial, atau ekspor laporan.</p>
-                    </div>
-                </div>
-
-                <div class="modules-grid">
-                    <div class="module-card">
-                        <div class="module-icon">🗺️</div>
-                        <h3>Peta Interaktif</h3>
-                        <p>Eksplorasi lokasi fasilitas pendidikan dan pariwisata di peta interaktif lengkap dengan filter kategori, pencarian, layer tematik, dan rute navigasi.</p>
-                        <button class="btn btn-primary module-btn hero-nav-btn" data-target="view-map" type="button">
-                            Buka Peta Interaktif →
-                        </button>
-                    </div>
-
-                    <div class="module-card">
-                        <div class="module-icon">📊</div>
-                        <h3>Statistik & Grafik</h3>
-                        <p>Visualisasi data spasial dalam grafik per kecamatan, kategori pariwisata, perbandingan data, ranking wilayah, serta peta tematik kepadatan.</p>
-                        <button class="btn btn-outline module-btn hero-nav-btn" data-target="view-stats" type="button">
-                            Lihat Grafik & Data →
-                        </button>
-                    </div>
-
-                    <div class="module-card">
-                        <div class="module-icon">📏</div>
-                        <h3>Analisis Spasial</h3>
-                        <p>Peralatan analisis buffer radius multi-ring, pengukuran titik terdekat dari lokasi pengguna, rute navigasi jalan, dan analisis sebaran wilayah.</p>
-                        <button class="btn btn-outline module-btn hero-nav-btn" data-target="view-spatial" type="button">
-                            Mulai Analisis Spasial →
-                        </button>
-                    </div>
-
-                    <div class="module-card">
-                        <div class="module-icon">💾</div>
-                        <h3>Data & Ekspor Laporan</h3>
-                        <p>Unduh dataset lengkap dalam format Excel & CSV, unduh dokumen PDF laporan ringkas peta, serta fitur cetak peta WebGIS secara presisi.</p>
-                        <button class="btn btn-outline module-btn hero-nav-btn" data-target="view-data" type="button">
-                            Ekspor Data & Laporan →
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-        </section>
-
-        <!-- VIEW 2: PETA INTERAKTIF (INTERACTIVE MAP WORKSPACE) -->
-        <section id="view-map" class="view-page">
-
-            <!-- Sidebar Panel -->
-            <aside id="sidePanel" class="side-panel">
-                <div class="panel-header">
-                    <div class="panel-title">
-                        <h2><span class="card-title-icon">🗺️</span> Panel Peta & Filter</h2>
-                        <p>Pengaturan layer & pencarian objek</p>
-                    </div>
-                    <button id="panelToggle" class="panel-toggle" type="button" aria-expanded="true" title="Sembunyikan Panel">
-                        <span class="toggle-icon">◀</span>
-                    </button>
-                </div>
-
-                <div class="tab-content">
-                    <div id="tab-overview" class="tab-pane active">
-
-                        <!-- Kartu Statistik Utama -->
-                        <section class="card">
-                            <h2><span class="card-title-icon">📊</span> Statistik Pemetaan</h2>
-                            <div class="stats-grid">
-                                <div class="stat-card stat-sekolah">
-                                    <span class="stat-icon">🏫</span>
-                                    <h3 id="cardCountSekolah">0</h3>
-                                    <p>Sekolah</p>
-                                </div>
-                                <div class="stat-card stat-pariwisata">
-                                    <span class="stat-icon">🏝️</span>
-                                    <h3 id="cardCountPariwisata">0</h3>
-                                    <p>Pariwisata</p>
-                                </div>
-                                <div class="stat-card stat-total">
-                                    <span class="stat-icon">📍</span>
-                                    <h3 id="cardCountTotal">0</h3>
-                                    <p>Total Objek</p>
-                                </div>
+                    <!-- Kartu Statistik Utama -->
+                    <section class="card">
+                        <h2><span class="card-title-icon">📊</span> Statistik Pemetaan</h2>
+                        <div class="stats-grid">
+                            <div class="stat-card stat-sekolah">
+                                <span class="stat-icon">🏫</span>
+                                <h3 id="cardCountSekolah">0</h3>
+                                <p>Sekolah</p>
                             </div>
-                        </section>
-
-                        <!-- Filter Kategori & Pencarian -->
-                        <section class="card">
-                            <h2><span class="card-title-icon">🔍</span> Filter & Pencarian</h2>
-
-                            <label class="search-label">Kategori</label>
-                            <div class="filter-group" role="radiogroup" aria-label="Filter kategori">
-                                <label class="filter-option">
-                                    <input type="radio" name="kategori" value="Semua" checked>
-                                    <span>Semua</span>
-                                </label>
-                                <label class="filter-option">
-                                    <input type="radio" name="kategori" value="Sekolah">
-                                    <span>Sekolah</span>
-                                </label>
-                                <label class="filter-option">
-                                    <input type="radio" name="kategori" value="Pariwisata">
-                                    <span>Pariwisata</span>
-                                </label>
+                            <div class="stat-card stat-pariwisata">
+                                <span class="stat-icon">🏝️</span>
+                                <h3 id="cardCountPariwisata">0</h3>
+                                <p>Pariwisata</p>
                             </div>
-
-                            <label class="search-label" for="searchInput">Cari Nama Objek</label>
-                            <div class="search-input-wrapper">
-                                <input id="searchInput" class="search-input" type="search" placeholder="Ketik nama sekolah/wisata..." autocomplete="off">
+                            <div class="stat-card stat-total">
+                                <span class="stat-icon">📍</span>
+                                <h3 id="cardCountTotal">0</h3>
+                                <p>Total Objek</p>
                             </div>
+                        </div>
+                    </section>
 
-                            <label class="search-label" for="kecFilter">Filter Kecamatan</label>
-                            <select id="kecFilter" class="search-input">
-                                <option value="Semua">Semua kecamatan</option>
-                            </select>
+                    <!-- Filter Kategori & Pencarian -->
+                    <section class="card">
+                        <h2><span class="card-title-icon">🔍</span> Filter & Pencarian</h2>
 
-                            <button id="resetView" class="btn btn-secondary" type="button">🔄 Kembali ke Posisi Awal</button>
-                        </section>
+                        <label class="search-label">Kategori</label>
+                        <div class="filter-group" role="radiogroup" aria-label="Filter kategori">
+                            <label class="filter-option">
+                                <input type="radio" name="kategori" value="Semua" checked>
+                                <span>Semua</span>
+                            </label>
+                            <label class="filter-option">
+                                <input type="radio" name="kategori" value="Sekolah">
+                                <span>Sekolah</span>
+                            </label>
+                            <label class="filter-option">
+                                <input type="radio" name="kategori" value="Pariwisata">
+                                <span>Pariwisata</span>
+                            </label>
+                        </div>
 
-                        <!-- Ringkasan Data -->
-                        <section class="card">
-                            <h2><span class="card-title-icon">📋</span> Ringkasan Objek Tampil</h2>
-                            <ul class="stats">
-                                <li><span class="dot dot--sekolah"></span> Sekolah <strong id="countSekolah">0</strong></li>
-                                <li><span class="dot dot--pariwisata"></span> Pariwisata <strong id="countPariwisata">0</strong></li>
-                                <li>Total Keseluruhan <strong id="countTotal">0</strong></li>
-                                <li class="stat-visible-row">Tampil di Peta <strong id="countVisible" class="highlight-badge">0</strong></li>
-                            </ul>
-                        </section>
+                        <label class="search-label" for="searchInput">Cari Nama Objek</label>
+                        <div class="search-input-wrapper">
+                            <input id="searchInput" class="search-input" type="search" placeholder="Ketik nama objek..." autocomplete="off">
+                        </div>
 
-                    </div>
-                </div>
-            </aside>
+                        <label class="search-label" for="kecFilter">Filter Kecamatan</label>
+                        <select id="kecFilter" class="search-input">
+                            <option value="Semua">Semua kecamatan</option>
+                        </select>
 
-            <!-- Floating Show Panel Button when collapsed -->
-            <button id="showPanelBtn" class="show-panel-btn" type="button" title="Tampilkan Panel" hidden>
-                ☰ Panel Filter
-            </button>
+                        <button id="resetView" class="btn btn-secondary" type="button">🔄 Kembali ke Posisi Awal</button>
+                    </section>
 
-            <!-- Area Peta Leaflet -->
-            <div class="map-wrap">
-                <div id="map"></div>
+                    <!-- Ringkasan Data -->
+                    <section class="card">
+                        <h2><span class="card-title-icon">📋</span> Ringkasan Objek Tampil</h2>
+                        <ul class="stats">
+                            <li><span class="dot dot--sekolah"></span> Sekolah <strong id="countSekolah">0</strong></li>
+                            <li><span class="dot dot--pariwisata"></span> Pariwisata <strong id="countPariwisata">0</strong></li>
+                            <li>Total Keseluruhan <strong id="countTotal">0</strong></li>
+                            <li class="stat-visible-row">Tampil di Peta <strong id="countVisible" class="highlight-badge">0</strong></li>
+                        </ul>
+                    </section>
 
-                <!-- Floating Top Search Bar & Quick Chips -->
-                <div class="map-top-bar">
-                    <div class="map-search-box">
-                        <span class="map-search-icon">🔍</span>
-                        <input id="mapSearchInput" type="search" placeholder="Cari titik di peta..." autocomplete="off">
-                    </div>
-                    <div class="map-quick-chips">
-                        <button class="chip-btn active" data-kat="Semua" type="button">✨ Semua</button>
-                        <button class="chip-btn chip-sekolah" data-kat="Sekolah" type="button">🏫 Sekolah</button>
-                        <button class="chip-btn chip-pariwisata" data-kat="Pariwisata" type="button">🏝️ Pariwisata</button>
-                    </div>
-                    <div class="map-floating-badge" id="mapBadge">
-                        <span class="badge-dot"></span>
-                        <span id="mapBadgeText">Tampil: <strong>0</strong> objek</span>
-                    </div>
-                </div>
-            </div>
-
-        </section>
-
-        <!-- VIEW 3: STATISTIK (DASHBOARD CHARTS WORKSPACE) -->
-        <section id="view-stats" class="view-page page-container">
-            <div class="page-header">
-                <h2>📊 Dashboard Grafik & Statistik Spasial</h2>
-                <p>Visualisasi sebaran fasilitas pendidikan, destinasi pariwisata, ranking wilayah, dan peta tematik kepadatan.</p>
-            </div>
-
-            <div class="stats-dashboard-grid">
-                <!-- Row 1: Charts Grid -->
-                <div class="chart-card card">
-                    <h2><span class="card-title-icon">🏫</span> Sekolah per Kecamatan</h2>
-                    <div class="chart-container">
-                        <canvas id="chartSekolah"></canvas>
-                    </div>
                 </div>
 
-                <div class="chart-card card">
-                    <h2><span class="card-title-icon">🏝️</span> Pariwisata per Kategori</h2>
-                    <div class="chart-container">
-                        <canvas id="chartPariwisata"></canvas>
-                    </div>
-                </div>
+                <!-- TAB 2: GRAFIK & ANALYTICS -->
+                <div id="tab-stats" class="tab-pane" role="tabpanel">
 
-                <div class="chart-card card">
-                    <h2><span class="card-title-icon">⚖️</span> Perbandingan Sekolah vs Pariwisata</h2>
-                    <div class="chart-container">
-                        <canvas id="chartPerbandingan"></canvas>
-                    </div>
-                </div>
+                    <section class="card dashboard-statistics">
+                        <h2><span class="card-title-icon">📈</span> Dashboard Grafik</h2>
 
-                <div class="chart-card card">
-                    <h2><span class="card-title-icon">🏆</span> Ranking Kecamatan (Total Objek)</h2>
-                    <ol id="rankingKecamatan" class="ranking-list"></ol>
-                </div>
+                        <h3 class="spread-title">Sekolah per Kecamatan</h3>
+                        <div class="chart-container">
+                            <canvas id="chartSekolah"></canvas>
+                        </div>
 
-                <!-- Row 2: Full Width Thematic Table -->
-                <div class="chart-card card full-width">
-                    <h2><span class="card-title-icon">🗺️</span> Peta Tematik & Kepadatan Kecamatan</h2>
-                    <div class="metric-filter-row">
-                        <label class="search-label" for="themeMetric">Metrik Kepadatan:</label>
-                        <select id="themeMetric" class="search-input inline-select">
-                            <option value="none">Tidak ditampilkan di peta</option>
+                        <h3 class="spread-title">Pariwisata per Kategori</h3>
+                        <div class="chart-container">
+                            <canvas id="chartPariwisata"></canvas>
+                        </div>
+
+                        <h3 class="spread-title">Perbandingan Sekolah vs Pariwisata</h3>
+                        <div class="chart-container">
+                            <canvas id="chartPerbandingan"></canvas>
+                        </div>
+
+                        <h3 class="spread-title">Ranking Kecamatan</h3>
+                        <ol id="rankingKecamatan" class="ranking-list"></ol>
+                    </section>
+
+                    <section class="card">
+                        <h2><span class="card-title-icon">🗺️</span> Peta Tematik Kecamatan</h2>
+                        <label class="search-label" for="themeMetric">Tampilkan Kepadatan</label>
+                        <select id="themeMetric" class="search-input">
+                            <option value="none">Tidak ditampilkan</option>
                             <option value="Sekolah">Sekolah</option>
                             <option value="Pariwisata">Pariwisata</option>
                             <option value="Total">Total objek</option>
                         </select>
-                    </div>
-                    <div class="table-responsive">
-                        <table class="theme-table">
-                            <thead>
-                                <tr><th>Kecamatan</th><th>Fasilitas Sekolah</th><th>Destinasi Wisata</th><th>Total Objek</th></tr>
-                            </thead>
-                            <tbody id="themeTableBody"></tbody>
-                        </table>
-                    </div>
+                        <div class="table-responsive">
+                            <table class="theme-table">
+                                <thead>
+                                    <tr><th>Kecamatan</th><th>Sekolah</th><th>Wisata</th><th>Total</th></tr>
+                                </thead>
+                                <tbody id="themeTableBody"></tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                </div>
+
+                <!-- TAB 3: SPASIAL & RUTE -->
+                <div id="tab-spatial" class="tab-pane" role="tabpanel">
+
+                    <!-- Analisis Jarak -->
+                    <section class="card">
+                        <h2><span class="card-title-icon">🎯</span> Analisis Jarak Radius</h2>
+                        <div class="btn-group">
+                            <button id="btnPickPoint" class="btn btn-outline" type="button">📍 Pilih Titik Peta</button>
+                            <button id="btnMyLocation" class="btn btn-outline" type="button">🛰️ Lokasi Saya</button>
+                        </div>
+
+                        <label class="search-label" for="distCategory">Kategori Objek</label>
+                        <select id="distCategory" class="search-input">
+                            <option value="Semua">Semua</option>
+                            <option value="Sekolah">Sekolah</option>
+                            <option value="Pariwisata">Pariwisata</option>
+                        </select>
+
+                        <label class="search-label" for="distRadius">Radius (Meter)</label>
+                        <input id="distRadius" class="search-input" type="number" value="1000" min="100" step="100">
+
+                        <button id="btnClearDist" class="btn btn-danger" type="button">🗑️ Hapus Analisis</button>
+                        <p id="distInfo" class="dist-info">Klik "Pilih titik di peta" untuk memulai.</p>
+                        <ol id="distResult" class="dist-result"></ol>
+                    </section>
+
+                    <!-- Informasi Rute -->
+                    <section class="card">
+                        <h2><span class="card-title-icon">🚗</span> Informasi Rute Navigasi</h2>
+                        <div class="btn-group">
+                            <button id="btnRoutePick" class="btn btn-outline" type="button">📍 Titik Awal</button>
+                            <button id="btnRouteMyLoc" class="btn btn-outline" type="button">🛰️ Lokasi Saya</button>
+                        </div>
+
+                        <label class="search-label" for="routeDest">Tujuan</label>
+                        <select id="routeDest" class="search-input">
+                            <option value="">Pilih tujuan...</option>
+                        </select>
+
+                        <button id="btnRouteClear" class="btn btn-danger" type="button">🗑️ Hapus Rute</button>
+                        <p id="routeInfo" class="dist-info">Pilih titik awal dan tujuan untuk melihat rute.</p>
+                        <a id="routeGmaps" href="#" class="btn btn-gmaps" target="_blank" rel="noopener noreferrer" hidden>📍 Buka di Google Maps</a>
+                        <ol id="routeSteps" class="route-steps"></ol>
+                    </section>
+
+                    <!-- Analisis Persebaran -->
+                    <section class="card">
+                        <h2><span class="card-title-icon">📌</span> Analisis Sebaran Spasial</h2>
+                        <label class="search-label" for="spreadCategory">Kategori</label>
+                        <select id="spreadCategory" class="search-input">
+                            <option value="none">Pilih kategori...</option>
+                            <option value="Sekolah">Sekolah</option>
+                            <option value="Pariwisata">Pariwisata</option>
+                        </select>
+
+                        <label class="filter-option checkbox-option">
+                            <input type="checkbox" id="spreadCenter">
+                            <span>Tampilkan pusat & radius sebaran</span>
+                        </label>
+
+                        <p id="spreadSummary" class="dist-info">Pilih kategori untuk melihat analisis.</p>
+
+                        <h3 class="spread-title">Per Subkategori</h3>
+                        <div id="spreadSub" class="spread-bars"></div>
+
+                        <h3 class="spread-title">Per Kecamatan</h3>
+                        <div id="spreadKec" class="spread-bars"></div>
+                    </section>
+
+                    <!-- Analisis Buffer -->
+                    <section class="card">
+                        <h2><span class="card-title-icon">⭕</span> Analisis Buffer Multi-Ring</h2>
+                        <div class="btn-group">
+                            <button id="btnBufferPick" class="btn btn-outline" type="button">📍 Titik Peta</button>
+                            <button id="btnBufferMyLoc" class="btn btn-outline" type="button">🛰️ Lokasi Saya</button>
+                        </div>
+                        <button id="btnBufferClear" class="btn btn-danger" type="button">🗑️ Hapus Buffer</button>
+
+                        <p id="bufferInfo" class="dist-info">Pilih titik untuk membuat buffer 1, 3, dan 5 km.</p>
+                        <div class="table-responsive">
+                            <table class="theme-table">
+                                <thead>
+                                    <tr><th>Radius</th><th>Sekolah</th><th>Wisata</th><th>Total</th></tr>
+                                </thead>
+                                <tbody id="bufferTableBody"></tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                </div>
+
+                <!-- TAB 4: EKSPOR & INFORMASI -->
+                <div id="tab-export" class="tab-pane" role="tabpanel">
+
+                    <!-- Kartu-kartu ekspor dari export.js, pdf-export.js, print-map.js -->
+
+                    <section class="card">
+                        <h2><span class="card-title-icon">ℹ️</span> Informasi Data WebGIS</h2>
+                        <div class="info-list">
+                            <p><strong>Sumber Data:</strong> <span id="dataSource">Hasil pengumpulan data kelompok (Google Maps)</span></p>
+                            <p><strong>Tahun Pengumpulan:</strong> <span id="dataYear">2026</span></p>
+                            <p><strong>Wilayah:</strong> Kota Kotamobagu, Sulawesi Utara</p>
+                        </div>
+                    </section>
+
+                    <section id="dataNotice" class="card card--warn" hidden>
+                        <h2><span class="card-title-icon">⚠️</span> Perhatian Data</h2>
+                        <p id="dataNoticeText"></p>
+                    </section>
+
+                </div>
+
+            </div>
+        </aside>
+
+        <!-- Area Peta Leaflet -->
+        <div class="map-wrap">
+            <div id="map"></div>
+
+            <!-- Floating Top Search Bar & Quick Chips & Badge di Atas Peta -->
+            <div class="map-top-bar">
+                <div class="map-search-box">
+                    <span class="map-search-icon">🔍</span>
+                    <input id="mapSearchInput" type="search" placeholder="Cari sekolah atau pariwisata di peta..." autocomplete="off">
+                </div>
+                <div class="map-quick-chips">
+                    <button class="chip-btn active" data-kat="Semua" type="button">✨ Semua</button>
+                    <button class="chip-btn chip-sekolah" data-kat="Sekolah" type="button">🏫 Sekolah</button>
+                    <button class="chip-btn chip-pariwisata" data-kat="Pariwisata" type="button">🏝️ Pariwisata</button>
+                </div>
+                <div class="map-floating-badge" id="mapBadge">
+                    <span class="badge-dot"></span>
+                    <span id="mapBadgeText">Tampil: <strong>0</strong> objek</span>
                 </div>
             </div>
-        </section>
-
-        <!-- VIEW 4: ANALISIS GIS (SPATIAL ANALYSIS WORKSPACE) -->
-        <section id="view-spatial" class="view-page page-container">
-            <div class="page-header">
-                <h2>📏 Analisis Spasial & Navigasi GIS</h2>
-                <p>Peralatan analisis spasial berbasis lokasi: radius titik terdekat, rute jalan, sebaran wilayah, dan buffer multi-ring.</p>
-            </div>
-
-            <div class="spatial-tools-grid">
-                <!-- Card 1: Analisis Jarak Radius -->
-                <section class="card">
-                    <h2><span class="card-title-icon">🎯</span> Analisis Jarak Radius</h2>
-                    <div class="btn-group">
-                        <button id="btnPickPoint" class="btn btn-outline spatial-pick-btn" type="button">📍 Pilih Titik Peta</button>
-                        <button id="btnMyLocation" class="btn btn-outline" type="button">🛰️ Lokasi Saya</button>
-                    </div>
-
-                    <label class="search-label" for="distCategory">Kategori Objek</label>
-                    <select id="distCategory" class="search-input">
-                        <option value="Semua">Semua</option>
-                        <option value="Sekolah">Sekolah</option>
-                        <option value="Pariwisata">Pariwisata</option>
-                    </select>
-
-                    <label class="search-label" for="distRadius">Radius (Meter)</label>
-                    <input id="distRadius" class="search-input" type="number" value="1000" min="100" step="100">
-
-                    <button id="btnClearDist" class="btn btn-danger" type="button">🗑️ Hapus Analisis</button>
-                    <p id="distInfo" class="dist-info">Klik "Pilih titik di peta" untuk memulai.</p>
-                    <ol id="distResult" class="dist-result"></ol>
-                </section>
-
-                <!-- Card 2: Informasi Rute Navigasi -->
-                <section class="card">
-                    <h2><span class="card-title-icon">🚗</span> Informasi Rute Navigasi</h2>
-                    <div class="btn-group">
-                        <button id="btnRoutePick" class="btn btn-outline spatial-pick-btn" type="button">📍 Titik Awal</button>
-                        <button id="btnRouteMyLoc" class="btn btn-outline" type="button">🛰️ Lokasi Saya</button>
-                    </div>
-
-                    <label class="search-label" for="routeDest">Tujuan Navigasi</label>
-                    <select id="routeDest" class="search-input">
-                        <option value="">Pilih tujuan...</option>
-                    </select>
-
-                    <button id="btnRouteClear" class="btn btn-danger" type="button">🗑️ Hapus Rute</button>
-                    <p id="routeInfo" class="dist-info">Pilih titik awal dan tujuan untuk melihat rute.</p>
-                    <a id="routeGmaps" href="#" class="btn btn-gmaps" target="_blank" rel="noopener noreferrer" hidden>📍 Buka di Google Maps</a>
-                    <ol id="routeSteps" class="route-steps"></ol>
-                </section>
-
-                <!-- Card 3: Analisis Sebaran Spasial -->
-                <section class="card">
-                    <h2><span class="card-title-icon">📌</span> Analisis Sebaran Spasial</h2>
-                    <label class="search-label" for="spreadCategory">Kategori Sebaran</label>
-                    <select id="spreadCategory" class="search-input">
-                        <option value="none">Pilih kategori...</option>
-                        <option value="Sekolah">Sekolah</option>
-                        <option value="Pariwisata">Pariwisata</option>
-                    </select>
-
-                    <label class="filter-option checkbox-option">
-                        <input type="checkbox" id="spreadCenter">
-                        <span>Tampilkan pusat & radius sebaran di peta</span>
-                    </label>
-
-                    <p id="spreadSummary" class="dist-info">Pilih kategori untuk melihat analisis.</p>
-
-                    <h3 class="spread-title">Per Subkategori</h3>
-                    <div id="spreadSub" class="spread-bars"></div>
-
-                    <h3 class="spread-title">Per Kecamatan</h3>
-                    <div id="spreadKec" class="spread-bars"></div>
-                </section>
-
-                <!-- Card 4: Analisis Buffer Multi-Ring -->
-                <section class="card">
-                    <h2><span class="card-title-icon">⭕</span> Analisis Buffer Multi-Ring</h2>
-                    <div class="btn-group">
-                        <button id="btnBufferPick" class="btn btn-outline spatial-pick-btn" type="button">📍 Titik Peta</button>
-                        <button id="btnBufferMyLoc" class="btn btn-outline" type="button">🛰️ Lokasi Saya</button>
-                    </div>
-                    <button id="btnBufferClear" class="btn btn-danger" type="button">🗑️ Hapus Buffer</button>
-
-                    <p id="bufferInfo" class="dist-info">Pilih titik untuk membuat buffer 1, 3, dan 5 km.</p>
-                    <div class="table-responsive">
-                        <table class="theme-table">
-                            <thead>
-                                <tr><th>Radius</th><th>Sekolah</th><th>Wisata</th><th>Total</th></tr>
-                            </thead>
-                            <tbody id="bufferTableBody"></tbody>
-                        </table>
-                    </div>
-                </section>
-            </div>
-        </section>
-
-        <!-- VIEW 5: DATA & LAPORAN (EXPORT & REPORTS WORKSPACE) -->
-        <section id="view-data" class="view-page page-container">
-            <div class="page-header">
-                <h2>💾 Data & Laporan WebGIS</h2>
-                <p>Unduh data spasial dalam format Excel/CSV, simpan laporan PDF, atau cetak peta WebGIS.</p>
-            </div>
-
-            <div id="exportCardsGrid" class="export-tools-grid">
-                <!-- Export Cards dynamically placed here by export.js, pdf-export.js, print-map.js -->
-            </div>
-
-            <div class="info-notice-grid">
-                <section class="card">
-                    <h2><span class="card-title-icon">ℹ️</span> Informasi Data WebGIS</h2>
-                    <div class="info-list">
-                        <p><strong>Sumber Data:</strong> <span id="dataSource">Hasil pengumpulan data titik lokasi (Google Maps & OpenStreetMap)</span></p>
-                        <p><strong>Sistem Referensi Spasial:</strong> WGS 1984 (EPSG:4326)</p>
-                        <p><strong>Tahun Pengumpulan:</strong> <span id="dataYear">2026</span></p>
-                        <p><strong>Wilayah Pemetaan:</strong> <span id="regionName">Kota Kotamobagu, Sulawesi Utara</span></p>
-                    </div>
-                </section>
-
-                <section id="dataNotice" class="card card--warn" hidden>
-                    <h2><span class="card-title-icon">⚠️</span> Perhatian Data</h2>
-                    <p id="dataNoticeText"></p>
-                </section>
-            </div>
-        </section>
-
+        </div>
     </main>
 
-    <!-- Drawer Detail Objek Slide-In -->
+    <!-- Drawer Detail Objek Slide-In (FIXED OVERLAY, NO OVERLAPPING) -->
     <div id="detailDrawerOverlay" class="drawer-overlay"></div>
     <aside id="detailDrawer" class="detail-drawer" aria-hidden="true">
         <div class="drawer-header">
@@ -524,27 +376,10 @@
         </div>
     </aside>
 
-    <!-- Modal Informasi Aplikasi WebGIS -->
-    <div id="infoModalOverlay" class="modal-overlay"></div>
-    <div id="infoModal" class="modal-box" aria-hidden="true">
-        <div class="modal-header">
-            <h3><span class="card-title-icon">🗺️</span> Tentang WebGIS Sekolah & Pariwisata</h3>
-            <button id="closeInfoModal" class="modal-close-btn" type="button">✕</button>
-        </div>
-        <div class="modal-body">
-            <p><strong>WebGIS Sekolah & Pariwisata</strong> adalah Sistem Informasi Geografis interaktif berbasis web untuk memetakan, menganalisis, dan memvisualisasikan sebaran fasilitas pendidikan (sekolah) dan destinasi pariwisata.</p>
-            <hr class="modal-divider">
-            <h4>Fitur Utama:</h4>
-            <ul>
-                <li>📍 <strong>Peta Interaktif:</strong> Visualisasi titik objek dengan clustering, filter kategori & kecamatan, serta pencarian real-time.</li>
-                <li>📊 <strong>Dashboard Statistik:</strong> Grafik distribusi per kecamatan, subkategori, perbandingan, dan peta tematik kepadatan.</li>
-                <li>📏 <strong>Analisis Spasial:</strong> Perhitungan jarak radius ke titik terdekat, rute navigasi jalan, buffer multi-ring, dan sebaran wilayah.</li>
-                <li>💾 <strong>Ekspor & Laporan:</strong> Unduh data format Excel (.xlsx), CSV (.csv), laporan PDF, dan cetak dokumen peta.</li>
-            </ul>
-            <hr class="modal-divider">
-            <p><small>&copy; 2026 WebGIS Sekolah & Pariwisata • Koordinat Datum: WGS 1984 (EPSG:4326)</small></p>
-        </div>
-    </div>
+    <!-- Footer Aplikasi -->
+    <footer class="app-footer">
+        <p>&copy; 2026 Kelompok 4 WebGIS Sekolah & Pariwisata Kotamobagu &bull; Map &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</p>
+    </footer>
 
     <!-- Leaflet & Plugin JS -->
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -571,5 +406,67 @@
 
     <!-- Cetak Peta -->
     <script src="js/print-map.js"></script>
+
+    <!-- Script Tab Switching & Export Cards Relocation -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const tabButtons = document.querySelectorAll('.tab-btn');
+            const tabPanes = document.querySelectorAll('.tab-pane');
+
+            tabButtons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const targetTab = btn.getAttribute('data-tab');
+
+                    tabButtons.forEach(b => {
+                        b.classList.remove('active');
+                        b.setAttribute('aria-selected', 'false');
+                    });
+                    tabPanes.forEach(p => p.classList.remove('active'));
+
+                    btn.classList.add('active');
+                    btn.setAttribute('aria-selected', 'true');
+
+                    const activePane = document.getElementById(targetTab);
+                    if (activePane) {
+                        activePane.classList.add('active');
+                    }
+                });
+            });
+
+            const exportTab = document.getElementById('tab-export');
+            const sidePanel = document.getElementById('sidePanel');
+
+            const relocateExportCards = () => {
+                ['exportToolsCard', 'pdfExportCard', 'printMapCard'].forEach(id => {
+                    const card = document.getElementById(id);
+                    if (card && exportTab && card.parentNode !== exportTab) {
+                        exportTab.insertBefore(card, exportTab.firstChild);
+                    }
+                });
+            };
+
+            relocateExportCards();
+            setTimeout(relocateExportCards, 500);
+            setTimeout(relocateExportCards, 1500);
+
+            if (sidePanel) {
+                const observer = new MutationObserver(() => relocateExportCards());
+                observer.observe(sidePanel, { childList: true });
+            }
+
+            const countVisible = document.getElementById('countVisible');
+            const mapBadgeText = document.getElementById('mapBadgeText');
+
+            if (countVisible && mapBadgeText) {
+                const updateMapBadge = () => {
+                    mapBadgeText.innerHTML = `Tampil: <strong>${countVisible.textContent}</strong> objek`;
+                };
+
+                const visibleObserver = new MutationObserver(updateMapBadge);
+                visibleObserver.observe(countVisible, { childList: true, characterData: true, subtree: true });
+                updateMapBadge();
+            }
+        });
+    </script>
 </body>
 </html>
