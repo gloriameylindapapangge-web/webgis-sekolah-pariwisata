@@ -61,22 +61,22 @@ const map = L.map("map").setView(
     CONFIG.zoom
 );
 
-// Peta dasar Voyager (CARTO) - Bebas blokir 403 & cepat
+// Peta Street (OpenStreetMap Standar) - Bebas watermark & API Key
+const osm = L.tileLayer(
+    "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+    {
+        maxZoom: 19,
+        attribution: "&copy; <a href='https://www.openstreetmap.org/copyright'>OpenStreetMap</a> contributors"
+    }
+).addTo(map);
+
+// Peta Modern (CARTO Voyager)
 const voyager = L.tileLayer(
     "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
     {
         maxZoom: 19,
         subdomains: "abcd",
         attribution: "&copy; <a href='https://www.openstreetmap.org/copyright'>OpenStreetMap</a> contributors &copy; <a href='https://carto.com/attributions'>CARTO</a>"
-    }
-).addTo(map);
-
-// Peta Street (OSM France / Hot)
-const osm = L.tileLayer(
-    "https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png",
-    {
-        maxZoom: 19,
-        attribution: "&copy; OpenStreetMap contributors"
     }
 );
 
@@ -187,8 +187,8 @@ const groups = {
 
 const layerControl = L.control.layers(
     {
+        "OpenStreetMap (Standar)": osm,
         "Peta Modern (Carto)": voyager,
-        "Street (OSM)": osm,
         "Satellite (Esri)": satellite,
         "Terrain (Esri)": terrain
     },
