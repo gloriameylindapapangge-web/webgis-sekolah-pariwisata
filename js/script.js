@@ -817,6 +817,11 @@ if (btnPickPoint) {
         map.getContainer().style.cursor = "crosshair";
         const info = document.getElementById("distInfo");
         if (info) info.textContent = "Klik satu titik di peta...";
+        if (window.innerWidth <= 768 && panel) {
+            panel.classList.add("is-collapsed");
+            if (toggle) toggle.setAttribute("aria-expanded", "false");
+            setTimeout(() => map.invalidateSize(), 200);
+        }
     });
 }
 
