@@ -744,7 +744,9 @@ function processGeoJsonData(data) {
 }
 
 function loadGeoJsonData() {
+    // Prioritaskan window.GEOJSON_DATA yang sudah dimuat lokal di index.html (anti 404 GitHub Pages)
     if (window.GEOJSON_DATA && window.GEOJSON_DATA.features && window.GEOJSON_DATA.features.length > 0) {
+        console.log("WebGIS: Memuat", window.GEOJSON_DATA.features.length, "fitur dari data lokal.");
         processGeoJsonData(window.GEOJSON_DATA);
         return;
     }
@@ -760,14 +762,8 @@ function loadGeoJsonData() {
             processGeoJsonData(data);
         })
         .catch(error => {
-            console.warn("Fetch GeoJSON gagal, menggunakan window.GEOJSON_DATA:", error);
-            if (window.GEOJSON_DATA) {
-                processGeoJsonData(window.GEOJSON_DATA);
-            } else {
-                showNotice(
-                    "Data tidak dapat dimuat. Pastikan aplikasi dijalankan lewat Live Server / GitHub Pages atau pastikan data/sekolah_pariwisata.js ada."
-                );
-            }
+            console.error("Gagal memuat data:", error);
+            showNotice("Data tidak dapat dimuat.");
         });
 }
 
