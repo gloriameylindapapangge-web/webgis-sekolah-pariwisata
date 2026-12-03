@@ -51,9 +51,7 @@ const ICONS = {
     Lainnya: makeIcon("lainnya.svg")
 };
 
-// ---------- Tombol Fullscreen Map ----------
-
- // ---------- Peta dan basemap ----------
+// ---------- Peta dan basemap ----------
 
 // Membuat objek peta Leaflet
 const map = L.map("map").setView(
@@ -61,14 +59,25 @@ const map = L.map("map").setView(
     CONFIG.zoom
 );
 
-// Peta dasar OpenStreetMap
+// Peta dasar Voyager (CARTO) - Bebas blokir 403 & cepat
+const voyager = L.tileLayer(
+    "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
+    {
+        maxZoom: 19,
+        subdomains: "abcd",
+        attribution: "&copy; <a href='https://www.openstreetmap.org/copyright'>OpenStreetMap</a> contributors &copy; <a href='https://carto.com/attributions'>CARTO</a>"
+    }
+).addTo(map);
+
+// Peta Street (OSM France / Hot)
 const osm = L.tileLayer(
-    "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+    "https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png",
     {
         maxZoom: 19,
         attribution: "&copy; OpenStreetMap contributors"
     }
-).addTo(map);
+);
+
 // Peta Satellite (Esri)
 const satellite = L.tileLayer(
     "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
@@ -78,24 +87,14 @@ const satellite = L.tileLayer(
     }
 );
 
-// Peta Terrain (OpenTopoMap)
+// Peta Terrain (Esri World Topo)
 const terrain = L.tileLayer(
-    "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",
+    "https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}",
     {
-        maxZoom: 17,
-        attribution: "Map data &copy; OpenStreetMap contributors, SRTM | Map style &copy; OpenTopoMap"
+        maxZoom: 19,
+        attribution: "Tiles &copy; Esri"
     }
 );
-
-// Peta dasar gelap
-const darkMatter = L.tileLayer(
-    "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
-    {
-        maxZoom: 20,
-        attribution: "&copy; OpenStreetMap contributors &copy; CARTO"
-    }
-);
-
 
 // ---------- Tombol Fullscreen Map ----------
 L.control.fullscreen({
@@ -136,9 +135,10 @@ const groups = {
 
 const layerControl = L.control.layers(
     {
+        "Peta Modern (Carto)": voyager,
         "Street (OSM)": osm,
         "Satellite (Esri)": satellite,
-        "Terrain (OpenTopoMap)": terrain
+        "Terrain (Esri)": terrain
     },
     {
         "Sekolah": groups.Sekolah,
@@ -146,6 +146,7 @@ const layerControl = L.control.layers(
     },
     { collapsed: window.innerWidth < 768 }
 ).addTo(map);
+
 // ---------- Fungsi bantu ----------
 function getMarkerColor(category) {
     return COLORS[category] || COLORS.Lainnya;
@@ -181,29 +182,208 @@ function buildPopup(p) {
     const foto = safeUrl(pick(p, "FOTO_URL", "Foto_URL"));
     const web = safeUrl(pick(p, "WEBSITE", "Website"));
     const nama = pick(p, "Nama_Objek", "NAMA_OBJ");
+    const kat = p._kat || pick(p, "Kategori", "KATEGORI") || "Lainnya";
 
-    let html = `<div class="popup"><h3>${valueOrEmpty(nama)}</h3>`;
+    let html = `<div class="popup"><h3>${escapeHtml(valueOrEmpty(nama))}</h3>`;
 
     if (foto) {
-        html += `<img src="${foto}" alt="Foto ${valueOrEmpty(nama)}" loading="lazy">`;
+        html += `<img src="${foto}" alt="Foto ${escapeHtml(valueOrEmpty(nama))}" loading="lazy">`;
     }
 
     html += `
         <table>
-            <tr><td>Kategori</td><td>${valueOrEmpty(pick(p, "Kategori", "KATEGORI"))}</td></tr>
-            <tr><td>Subkategori</td><td>${valueOrEmpty(pick(p, "Sub_Katego", "SUB_KAT"))}</td></tr>
-            <tr><td>Alamat</td><td>${valueOrEmpty(pick(p, "Alamat", "ALAMAT"))}</td></tr>
-            <tr><td>Desa/Kelurahan</td><td>${valueOrEmpty(pick(p, "Desa_Kel", "DESA_KEL"))}</td></tr>
-            <tr><td>Kecamatan</td><td>${valueOrEmpty(pick(p, "Kecamatan", "KECAMATAN"))}</td></tr>
-            <tr><td>Kabupaten/Kota</td><td>${valueOrEmpty(pick(p, "Kabupaten", "KABUPATEN"))}</td></tr>
+            <tr><td>Kategori</td><td><span class="drawer-badge ${kat === "Sekolah" ? "badge-sekolah" : "badge-pariwisata"}">${escapeHtml(valueOrEmpty(kat))}</span></td></tr>
+            <tr><td>Subkategori</td><td>${escapeHtml(valueOrEmpty(pick(p, "Sub_Katego", "SUB_KAT")))}</td></tr>
+            <tr><td>Kecamatan</td><td>${escapeHtml(valueOrEmpty(pick(p, "Kecamatan", "KECAMATAN")))}</td></tr>
+            <tr><td>Desa/Kelurahan</td><td>${escapeHtml(valueOrEmpty(pick(p, "Desa_Kel", "DESA_KEL")))}</td></tr>
         </table>`;
 
-    html += `<div class="popup-links">`;
+    html += `<div class="popup-actions">`;
     if (web) {
-        html += `<a href="${web}" target="_blank" rel="noopener noreferrer">Website</a>`;
+        html += `<a href="${web}" class="popup-btn popup-btn-secondary" target="_blank" rel="noopener noreferrer">🌐 Website</a>`;
     }
-    return html + `</div></div>`;
+    html += `</div></div>`;
+    return html;
 }
+
+// ---------- Toast Notification System ----------
+function showToast(message, type = "info") {
+    let container = document.getElementById("toastContainer");
+    if (!container) {
+        container = document.createElement("div");
+        container.id = "toastContainer";
+        container.className = "toast-container";
+        document.body.appendChild(container);
+    }
+    const toast = document.createElement("div");
+    toast.className = `toast toast-${type}`;
+    const icon = type === "success" ? "✅" : type === "warn" ? "⚠️" : type === "error" ? "❌" : "ℹ️";
+    toast.innerHTML = `<span>${icon}</span> <span>${escapeHtml(message)}</span>`;
+    container.appendChild(toast);
+
+    setTimeout(() => toast.classList.add("show"), 10);
+    setTimeout(() => {
+        toast.classList.remove("show");
+        setTimeout(() => toast.remove(), 300);
+    }, 3200);
+}
+
+// ---------- Marker Pulse Highlight & Detail Drawer ----------
+let activeMarkerCircle = null;
+
+function highlightActiveMarker(latlng) {
+    if (activeMarkerCircle) {
+        map.removeLayer(activeMarkerCircle);
+    }
+    activeMarkerCircle = L.circleMarker(latlng, {
+        radius: 16,
+        color: "#2563eb",
+        fillColor: "#3b82f6",
+        fillOpacity: 0.25,
+        weight: 3
+    }).addTo(map);
+}
+
+function openDetailDrawer(feature, latlng) {
+    const p = (feature && feature.properties) || {};
+    const nama = pick(p, "Nama_Objek", "NAMA_OBJ") || "Detail Objek";
+    const kat = p._kat || pick(p, "Kategori", "KATEGORI") || "Lainnya";
+    const sub = pick(p, "Sub_Katego", "SUB_KAT") || "-";
+    const alamat = pick(p, "Alamat", "ALAMAT") || "-";
+    const desa = pick(p, "Desa_Kel", "DESA_KEL") || "-";
+    const kec = pick(p, "Kecamatan", "KECAMATAN") || "-";
+    const kab = pick(p, "Kabupaten", "KABUPATEN") || "-";
+    const foto = safeUrl(pick(p, "FOTO_URL", "Foto_URL"));
+    const web = safeUrl(pick(p, "WEBSITE", "Website"));
+
+    let lat = 0, lng = 0;
+    if (latlng) {
+        lat = latlng.lat;
+        lng = latlng.lng;
+    } else if (feature && feature.geometry && feature.geometry.coordinates) {
+        lng = feature.geometry.coordinates[0];
+        lat = feature.geometry.coordinates[1];
+    }
+
+    if (lat && lng) {
+        highlightActiveMarker(L.latLng(lat, lng));
+    }
+
+    const drawerTitle = document.getElementById("drawerTitle");
+    if (drawerTitle) drawerTitle.textContent = nama;
+
+    const badge = document.getElementById("drawerBadge");
+    if (badge) {
+        badge.textContent = kat;
+        badge.className = "drawer-badge " + (kat === "Sekolah" ? "badge-sekolah" : "badge-pariwisata");
+    }
+
+    const subEl = document.getElementById("drawerSubKat");
+    if (subEl) subEl.textContent = sub;
+
+    const kecEl = document.getElementById("drawerKecamatan");
+    if (kecEl) kecEl.textContent = kec;
+
+    const desaEl = document.getElementById("drawerDesa");
+    if (desaEl) desaEl.textContent = desa;
+
+    const alamatEl = document.getElementById("drawerAlamat");
+    if (alamatEl) alamatEl.textContent = alamat;
+
+    const kabEl = document.getElementById("drawerKabupaten");
+    if (kabEl) kabEl.textContent = kab;
+
+    const coordEl = document.getElementById("drawerKoordinat");
+    if (coordEl) coordEl.textContent = `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+
+    const copyBtn = document.getElementById("drawerBtnCopyCoord");
+    if (copyBtn) {
+        copyBtn.onclick = () => {
+            const textToCopy = `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+            if (navigator.clipboard) {
+                navigator.clipboard.writeText(textToCopy).then(() => {
+                    showToast("Koordinat lokasi berhasil disalin!", "success");
+                }).catch(() => {
+                    showToast("Koordinat: " + textToCopy, "info");
+                });
+            } else {
+                showToast("Koordinat: " + textToCopy, "info");
+            }
+        };
+    }
+
+    const imgEl = document.getElementById("drawerImage");
+    const mediaEl = document.querySelector(".drawer-media");
+    if (imgEl && mediaEl) {
+        if (foto) {
+            imgEl.src = foto;
+            mediaEl.classList.add("has-image");
+        } else {
+            imgEl.src = "";
+            mediaEl.classList.remove("has-image");
+        }
+    }
+
+    const gmapsBtn = document.getElementById("drawerBtnGmaps");
+    if (gmapsBtn) {
+        gmapsBtn.href = `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
+    }
+
+    const webBtn = document.getElementById("drawerBtnWeb");
+    if (webBtn) {
+        if (web) {
+            webBtn.href = web;
+            webBtn.hidden = false;
+        } else {
+            webBtn.hidden = true;
+        }
+    }
+
+    const routeBtn = document.getElementById("drawerBtnRoute");
+    if (routeBtn) {
+        routeBtn.onclick = () => {
+            closeDetailDrawer();
+            const targetLatLng = L.latLng(lat, lng);
+            const idx = routeTargets.findIndex(t => map.distance(t.latlng, targetLatLng) < 5);
+            if (idx >= 0) {
+                routeDestIdx = idx;
+                const destSel = document.getElementById("routeDest");
+                if (destSel) destSel.value = String(idx);
+
+                const spatialTabBtn = document.querySelector('.tab-btn[data-tab="tab-spatial"]');
+                if (spatialTabBtn) spatialTabBtn.click();
+
+                updateRoute();
+                showToast(`Rute ke ${nama} disiapkan`, "info");
+            }
+        };
+    }
+
+    const drawer = document.getElementById("detailDrawer");
+    const overlay = document.getElementById("detailDrawerOverlay");
+    if (drawer) drawer.classList.add("open");
+    if (overlay) overlay.classList.add("open");
+    if (drawer) drawer.setAttribute("aria-hidden", "false");
+}
+
+function closeDetailDrawer() {
+    const drawer = document.getElementById("detailDrawer");
+    const overlay = document.getElementById("detailDrawerOverlay");
+    if (drawer) drawer.classList.remove("open");
+    if (overlay) overlay.classList.remove("open");
+    if (drawer) drawer.setAttribute("aria-hidden", "true");
+    if (activeMarkerCircle) {
+        map.removeLayer(activeMarkerCircle);
+        activeMarkerCircle = null;
+    }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+    const closeBtn = document.getElementById("closeDrawerBtn");
+    const overlay = document.getElementById("detailDrawerOverlay");
+    if (closeBtn) closeBtn.addEventListener("click", closeDetailDrawer);
+    if (overlay) overlay.addEventListener("click", closeDetailDrawer);
+});
 
 function createMarker(feature, latlng) {
     const category = feature.properties._kat;
@@ -215,13 +395,21 @@ function createMarker(feature, latlng) {
     marker.bindPopup(buildPopup(feature.properties));
     const nama = pick(feature.properties, "Nama_Objek", "NAMA_OBJ");
     marker.bindTooltip(nama ? String(nama) : EMPTY_TEXT);
+
+    marker.on("click", () => {
+        openDetailDrawer(feature, latlng);
+    });
+
     return marker;
 }
 
 function showNotice(text) {
     const box = document.getElementById("dataNotice");
-    document.getElementById("dataNoticeText").textContent = text;
-    box.hidden = false;
+    if (box) {
+        const textEl = document.getElementById("dataNoticeText");
+        if (textEl) textEl.textContent = text;
+        box.hidden = false;
+    }
 }
 
 // ---------- Render marker berdasarkan filter + pencarian ----------
@@ -240,16 +428,17 @@ function renderMarkers() {
         const matchSearch = query === "" || name.includes(query);
 
         const matchKec = currentKecamatan === "Semua" ||
-    pick(p, "Kecamatan", "KECAMATAN") === currentKecamatan;
-       
-if (matchCategory && matchSearch && matchKec) {
+            pick(p, "Kecamatan", "KECAMATAN") === currentKecamatan;
+
+        if (matchCategory && matchSearch && matchKec) {
             const [lng, lat] = feature.geometry.coordinates;
             createMarker(feature, L.latLng(lat, lng)).addTo(groups[groupKey(category)]);
             visible++;
         }
     });
 
-    document.getElementById("countVisible").textContent = visible;
+    const visibleEl = document.getElementById("countVisible");
+    if (visibleEl) visibleEl.textContent = visible;
 }
 
 // Sinkronkan layer group di peta dengan pilihan filter
@@ -268,14 +457,38 @@ function applyCategoryToMap() {
     }
 }
 
+function animateCount(elementId, targetValue) {
+    const el = document.getElementById(elementId);
+    if (!el) return;
+    const startValue = parseInt(el.textContent) || 0;
+    if (startValue === targetValue) return;
+    const duration = 600;
+    const startTime = performance.now();
+    function step(currentTime) {
+        const elapsed = currentTime - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        el.textContent = Math.floor(startValue + (targetValue - startValue) * progress);
+        if (progress < 1) {
+            requestAnimationFrame(step);
+        } else {
+            el.textContent = targetValue;
+        }
+    }
+    requestAnimationFrame(step);
+}
+
 function updateStats() {
     const count = name => allFeatures.filter(f => f.properties._kat === name).length;
-    document.getElementById("countSekolah").textContent = count("Sekolah");
-    document.getElementById("countPariwisata").textContent = count("Pariwisata");
-    document.getElementById("countTotal").textContent = allFeatures.length;
-    document.getElementById("cardCountSekolah").textContent = count("Sekolah");
-    document.getElementById("cardCountPariwisata").textContent = count("Pariwisata");
-    document.getElementById("cardCountTotal").textContent = allFeatures.length;
+    const cSekolah = count("Sekolah");
+    const cWisata = count("Pariwisata");
+    const cTotal = allFeatures.length;
+
+    animateCount("countSekolah", cSekolah);
+    animateCount("countPariwisata", cWisata);
+    animateCount("countTotal", cTotal);
+    animateCount("cardCountSekolah", cSekolah);
+    animateCount("cardCountPariwisata", cWisata);
+    animateCount("cardCountTotal", cTotal);
 }
 
 // ---------- Memuat data GeoJSON utama ----------
@@ -286,6 +499,56 @@ function isValidPoint(feature) {
         Number.isFinite(g.coordinates[0]) && Number.isFinite(g.coordinates[1]);
 }
 
+function processGeoJsonData(data) {
+    const features = (data.features || []);
+    allFeatures = features.filter(isValidPoint);
+
+    allFeatures.forEach(feature => {
+        const p = feature.properties || {};
+
+        const rawCategory = pick(
+            p, "Kategori", "KATEGORI", "kategori", "Kategor", "KATEGOR", "Category", "category", "Jenis", "jenis"
+        );
+
+        const value = String(rawCategory || "").trim().toLowerCase();
+
+        if (value.includes("pendidikan") || value.includes("sekolah") || value.includes("education")) {
+            p._kat = "Sekolah";
+        } else if (value.includes("pariwisata") || value.includes("wisata") || value.includes("tourism")) {
+            p._kat = "Pariwisata";
+        } else {
+            p._kat = "Lainnya";
+        }
+    });
+
+    const skipped = features.length - allFeatures.length;
+    if (skipped > 0) {
+        showNotice(skipped + " fitur dilewati karena bukan titik (Point) atau koordinatnya tidak valid.");
+    }
+
+    if (data.metadata) {
+        const regEl = document.getElementById("regionName");
+        if (regEl && data.metadata.wilayah) regEl.textContent = data.metadata.wilayah;
+        const srcEl = document.getElementById("dataSource");
+        if (srcEl && data.metadata.sumber) srcEl.textContent = data.metadata.sumber;
+        const yrEl = document.getElementById("dataYear");
+        if (yrEl && data.metadata.tahun) yrEl.textContent = data.metadata.tahun;
+        if (data.metadata.catatan) showNotice(data.metadata.catatan);
+    }
+
+    updateStats();
+    populateKecamatanFilter();
+    updateDashboardCharts();
+    applyCategoryToMap();
+    renderMarkers();
+
+    if (allFeatures.length > 0) {
+        const pts = allFeatures.map(f => [f.geometry.coordinates[1], f.geometry.coordinates[0]]);
+        homeBounds = L.latLngBounds(pts);
+        map.fitBounds(homeBounds, { padding: [30, 30] });
+    }
+}
+
 fetch(CONFIG.dataUrl)
     .then(response => {
         if (!response.ok) {
@@ -294,90 +557,18 @@ fetch(CONFIG.dataUrl)
         return response.json();
     })
     .then(data => {
-    const features = (data.features || []);
-    allFeatures = features.filter(isValidPoint);
-
-    // DEBUG: melihat struktur data GeoJSON
-    console.log("Jumlah fitur:", allFeatures.length);
-    console.log("Contoh properties:", allFeatures[0]?.properties);
-    console.log(
-        "Semua nama kolom:",
-        Object.keys(allFeatures[0]?.properties || {})
-    );
-    console.table(
-        allFeatures.slice(0, 10).map(f => f.properties)
-    );
-
-    // Membaca dan mengelompokkan kategori setiap fitur
-    allFeatures.forEach(feature => {
-        const p = feature.properties || {};
-
-        const rawCategory = pick(
-            p,
-            "Kategori",
-            "KATEGORI",
-            "kategori",
-            "Kategor",
-            "KATEGOR",
-            "Category",
-            "category",
-            "Jenis",
-            "jenis"
-        );
-
-        const value = String(rawCategory || "")
-            .trim()
-            .toLowerCase();
-
-        if (
-            value.includes("pendidikan") ||
-            value.includes("sekolah") ||
-            value.includes("education")
-        ) {
-            p._kat = "Sekolah";
-        } else if (
-            value.includes("pariwisata") ||
-            value.includes("wisata") ||
-            value.includes("tourism")
-        ) {
-            p._kat = "Pariwisata";
-        } else {
-            p._kat = "Lainnya";
-        }
-    });
-
-        const skipped = features.length - allFeatures.length;
-        if (skipped > 0) {
-            showNotice(skipped + " fitur dilewati karena bukan titik (Point) atau koordinatnya tidak valid.");
-        }
-
-        if (data.metadata) {
-            if (data.metadata.wilayah) document.getElementById("regionName").textContent = data.metadata.wilayah;
-            if (data.metadata.sumber) document.getElementById("dataSource").textContent = data.metadata.sumber;
-            if (data.metadata.tahun) document.getElementById("dataYear").textContent = data.metadata.tahun;
-            if (data.metadata.catatan) showNotice(data.metadata.catatan);
-        }
-updateStats();
-populateKecamatanFilter();
-updateDashboardCharts();
-applyCategoryToMap();
-renderMarkers();
-        if (allFeatures.length > 0) {
-            const pts = allFeatures.map(f => [f.geometry.coordinates[1], f.geometry.coordinates[0]]);
-            homeBounds = L.latLngBounds(pts);
-            map.fitBounds(homeBounds, { padding: [30, 30] });
-        }
+        processGeoJsonData(data);
     })
     .catch(error => {
-        console.error(error);
-        showNotice(
-            "Data tidak dapat dimuat. Pastikan file data/sekolah_pariwisata.geojson ada dan " +
-            "aplikasi dijalankan lewat server (Live Server / GitHub Pages), bukan dibuka langsung dari file explorer."
-        );
+        console.warn("Fetch GeoJSON gagal, memuat data backup:", error);
+        if (window.GEOJSON_DATA) {
+            processGeoJsonData(window.GEOJSON_DATA);
+        } else {
+            showNotice("Data tidak dapat dimuat. Pastikan data GeoJSON ada.");
+        }
     });
 
-// ---------- Batas administrasi (opsional) ----------
-// Pane khusus agar poligon batas selalu di bawah marker (klik marker tidak terhalang)
+// ---------- Batas administrasi ----------
 map.createPane("batas");
 map.getPane("batas").style.zIndex = 350;
 
@@ -398,7 +589,6 @@ function loadBoundary(url, label, style) {
             return layer;
         })
         .catch(() => {
-            console.info("Layer opsional '" + label + "' tidak dimuat (file tidak ada).");
             return null;
         });
 }
@@ -417,7 +607,7 @@ Promise.all([
     boundaryState.kecamatan = !!kec;
     if (kab) kab.addTo(map);
     if (kec) kec.addTo(map);
-    legend.addTo(map); // render ulang legenda sesuai layer yang ada
+    legend.addTo(map);
 });
 
 // ---------- Legenda ----------
@@ -437,53 +627,111 @@ legend.onAdd = function () {
         html += `<div class="legend-item"><span class="legend-line" style="border-color:#16a34a"></span> Batas Kecamatan</div>`;
     }
     div.innerHTML = html;
-    // Hindari klik legenda ikut menggeser peta
     L.DomEvent.disableClickPropagation(div);
     return div;
 };
 
 legend.addTo(map);
 
-// ---------- Interaksi panel ----------
-document.querySelectorAll('input[name="kategori"]').forEach(radio => {
-    radio.addEventListener("change", event => {
-        currentCategory = event.target.value;
+// ---------- Interaksi Panel & Controls ----------
+const mapSearchInput = document.getElementById("mapSearchInput");
+const searchInput = document.getElementById("searchInput");
+
+if (mapSearchInput) {
+    mapSearchInput.addEventListener("input", event => {
+        searchText = event.target.value;
+        if (searchInput) searchInput.value = searchText;
+        renderMarkers();
+    });
+}
+
+if (searchInput) {
+    searchInput.addEventListener("input", event => {
+        searchText = event.target.value;
+        if (mapSearchInput) mapSearchInput.value = searchText;
+        renderMarkers();
+    });
+}
+
+const chipBtns = document.querySelectorAll(".chip-btn");
+
+function updateChipActiveState(cat) {
+    chipBtns.forEach(btn => {
+        btn.classList.toggle("active", btn.getAttribute("data-kat") === cat);
+    });
+}
+
+chipBtns.forEach(btn => {
+    btn.addEventListener("click", () => {
+        const cat = btn.getAttribute("data-kat");
+        currentCategory = cat;
+        updateChipActiveState(cat);
+
+        const radio = document.querySelector(`input[name="kategori"][value="${cat}"]`);
+        if (radio) radio.checked = true;
+
         applyCategoryToMap();
         renderMarkers();
     });
 });
 
-document.getElementById("searchInput").addEventListener("input", event => {
-    searchText = event.target.value;
-    renderMarkers();
+document.querySelectorAll('input[name="kategori"]').forEach(radio => {
+    radio.addEventListener("change", event => {
+        currentCategory = event.target.value;
+        updateChipActiveState(currentCategory);
+        applyCategoryToMap();
+        renderMarkers();
+    });
 });
 
-document.getElementById("resetView").addEventListener("click", () => {
-    if (homeBounds) {
-        map.fitBounds(homeBounds, { padding: [30, 30] });
-    } else {
-        map.setView(CONFIG.center, CONFIG.zoom);
-    }
-});
+const resetBtn = document.getElementById("resetView");
+if (resetBtn) {
+    resetBtn.addEventListener("click", () => {
+        currentCategory = "Semua";
+        currentKecamatan = "Semua";
+        searchText = "";
 
-// Tombol panel (mobile)
+        updateChipActiveState("Semua");
+        document.querySelectorAll('input[name="kategori"]').forEach(radio => {
+            radio.checked = radio.value === "Semua";
+        });
+
+        if (searchInput) searchInput.value = "";
+        if (mapSearchInput) mapSearchInput.value = "";
+        const kecSel = document.getElementById("kecFilter");
+        if (kecSel) kecSel.value = "Semua";
+
+        applyCategoryToMap();
+        renderMarkers();
+
+        if (homeBounds) {
+            map.fitBounds(homeBounds, { padding: [30, 30] });
+        } else {
+            map.setView(CONFIG.center, CONFIG.zoom);
+        }
+    });
+}
+
+// Tombol panel
 const panel = document.getElementById("sidePanel");
 const toggle = document.getElementById("panelToggle");
 
-toggle.addEventListener("click", () => {
-    const collapsed = panel.classList.toggle("is-collapsed");
-    toggle.setAttribute("aria-expanded", String(!collapsed));
-    setTimeout(() => map.invalidateSize(), 200);
-});
+if (toggle && panel) {
+    toggle.addEventListener("click", () => {
+        const collapsed = panel.classList.toggle("is-collapsed");
+        toggle.setAttribute("aria-expanded", String(!collapsed));
+        setTimeout(() => map.invalidateSize(), 200);
+    });
 
-// Panel tertutup otomatis di layar kecil agar peta luas
-if (window.innerWidth <= 768) {
-    panel.classList.add("is-collapsed");
-    toggle.setAttribute("aria-expanded", "false");
-    setTimeout(() => map.invalidateSize(), 100);
+    if (window.innerWidth <= 768) {
+        panel.classList.add("is-collapsed");
+        toggle.setAttribute("aria-expanded", "false");
+        setTimeout(() => map.invalidateSize(), 100);
+    }
 }
 
 window.addEventListener("resize", () => map.invalidateSize());
+
 // ---------- Analisis Jarak ----------
 const analysisLayer = L.layerGroup().addTo(map);
 let pickMode = false;
@@ -497,10 +745,9 @@ function runDistanceAnalysis() {
     if (!originLatLng) return;
     analysisLayer.clearLayers();
 
-    const category = document.getElementById("distCategory").value;
-    const radius = Number(document.getElementById("distRadius").value) || 1000;
+    const category = document.getElementById("distCategory") ? document.getElementById("distCategory").value : "Semua";
+    const radius = Number(document.getElementById("distRadius") ? document.getElementById("distRadius").value : 1000) || 1000;
 
-    // 1. Hitung jarak origin -> setiap objek, lalu saring berdasarkan radius
     const results = allFeatures
         .filter(f => category === "Semua" || f.properties._kat === category)
         .map(f => {
@@ -511,7 +758,6 @@ function runDistanceAnalysis() {
         .filter(r => r.dist <= radius)
         .sort((a, b) => a.dist - b.dist);
 
-    // 2. Gambar titik asal dan lingkaran radius
     L.circleMarker(originLatLng, {
         radius: 8, color: "#dc2626", fillColor: "#dc2626", fillOpacity: 0.9
     }).bindTooltip("Titik analisis").addTo(analysisLayer);
@@ -520,33 +766,36 @@ function runDistanceAnalysis() {
         radius: radius, color: "#dc2626", weight: 2, fillOpacity: 0.08
     }).addTo(analysisLayer);
 
-    // 3. Garis ke 5 objek terdekat
     results.slice(0, 5).forEach(r => {
         L.polyline([originLatLng, r.latlng], {
             color: "#dc2626", weight: 2, dashArray: "6 6"
         }).addTo(analysisLayer);
     });
 
-    // 4. Tampilkan daftar hasil
     const list = document.getElementById("distResult");
-    list.innerHTML = "";
-    results.forEach(r => {
-        const p = r.feature.properties;
-        const li = document.createElement("li");
-        li.innerHTML =
-            `<strong>${valueOrEmpty(pick(p, "Nama_Objek", "NAMA_OBJ"))}</strong> - ${formatJarak(r.dist)}` +
-            `<small>${valueOrEmpty(p._kat)} | ${valueOrEmpty(pick(p, "Kecamatan", "KECAMATAN"))}</small>`;
-        li.addEventListener("click", () => {
-            map.setView(r.latlng, 17);
-            L.popup().setLatLng(r.latlng).setContent(buildPopup(p)).openOn(map);
+    if (list) {
+        list.innerHTML = "";
+        results.forEach(r => {
+            const p = r.feature.properties;
+            const li = document.createElement("li");
+            li.innerHTML =
+                `<strong>${valueOrEmpty(pick(p, "Nama_Objek", "NAMA_OBJ"))}</strong> - ${formatJarak(r.dist)}` +
+                `<small>${valueOrEmpty(p._kat)} | ${valueOrEmpty(pick(p, "Kecamatan", "KECAMATAN"))}</small>`;
+            li.addEventListener("click", () => {
+                map.setView(r.latlng, 17);
+                L.popup().setLatLng(r.latlng).setContent(buildPopup(p)).openOn(map);
+                openDetailDrawer(r.feature, r.latlng);
+            });
+            list.appendChild(li);
         });
-        list.appendChild(li);
-    });
+    }
 
-    document.getElementById("distInfo").textContent =
-        results.length
+    const distInfo = document.getElementById("distInfo");
+    if (distInfo) {
+        distInfo.textContent = results.length
             ? `${results.length} objek dalam radius ${formatJarak(radius)}. Terdekat: ${formatJarak(results[0].dist)}.`
             : `Tidak ada objek dalam radius ${formatJarak(radius)}.`;
+    }
 
     map.fitBounds(circle.getBounds(), { padding: [30, 30] });
 }
@@ -561,12 +810,15 @@ function stopPickMode() {
     map.getContainer().style.cursor = "";
 }
 
-// Mode pilih titik
-document.getElementById("btnPickPoint").addEventListener("click", () => {
-    pickMode = true;
-    map.getContainer().style.cursor = "crosshair";
-    document.getElementById("distInfo").textContent = "Klik satu titik di peta...";
-});
+const btnPickPoint = document.getElementById("btnPickPoint");
+if (btnPickPoint) {
+    btnPickPoint.addEventListener("click", () => {
+        pickMode = true;
+        map.getContainer().style.cursor = "crosshair";
+        const info = document.getElementById("distInfo");
+        if (info) info.textContent = "Klik satu titik di peta...";
+    });
+}
 
 map.on("click", e => {
     if (!pickMode) return;
@@ -574,107 +826,83 @@ map.on("click", e => {
     setOrigin(e.latlng);
 });
 
-
- // Lokasi pengguna (GPS)
+// GPS
 let myLocationMarker = null;
 let myLocationAccuracy = null;
 
-document.getElementById("btnMyLocation").addEventListener("click", () => {
-    if (!navigator.geolocation) {
-        alert("Browser tidak mendukung fitur lokasi.");
-        return;
-    }
-
-    document.getElementById("distInfo").textContent =
-        "Sedang mengambil lokasi GPS...";
-
-    navigator.geolocation.getCurrentPosition(
-        position => {
-            const lat = position.coords.latitude;
-            const lng = position.coords.longitude;
-            const accuracy = position.coords.accuracy;
-
-            const myLatLng = L.latLng(lat, lng);
-
-            if (myLocationMarker) {
-                map.removeLayer(myLocationMarker);
-            }
-
-            if (myLocationAccuracy) {
-                map.removeLayer(myLocationAccuracy);
-            }
-
-            myLocationMarker = L.circleMarker(myLatLng, {
-                radius: 9,
-                color: "#ffffff",
-                weight: 3,
-                fillColor: "#2563eb",
-                fillOpacity: 1
-            }).addTo(map);
-
-            myLocationMarker.bindPopup(`
-                <strong>📍 Lokasi Saya</strong><br>
-                Latitude: ${lat.toFixed(6)}<br>
-                Longitude: ${lng.toFixed(6)}<br>
-                Akurasi: ${Math.round(accuracy)} meter
-            `).openPopup();
-
-            myLocationAccuracy = L.circle(myLatLng, {
-                radius: accuracy,
-                color: "#2563eb",
-                weight: 1,
-                fillColor: "#3b82f6",
-                fillOpacity: 0.12
-            }).addTo(map);
-
-            map.setView(myLatLng, 16);
-
-            // Jadikan lokasi saya sebagai titik analisis jarak
-            setOrigin(myLatLng);
-
-            document.getElementById("distInfo").textContent =
-                `Lokasi berhasil ditemukan. Akurasi GPS ±${Math.round(accuracy)} meter.`;
-        },
-
-        error => {
-            let pesan = "Lokasi tidak dapat ditemukan.";
-
-            if (error.code === 1) {
-                pesan = "Izin lokasi ditolak. Aktifkan izin lokasi browser.";
-            } else if (error.code === 2) {
-                pesan = "Lokasi tidak tersedia. Periksa GPS atau internet.";
-            } else if (error.code === 3) {
-                pesan = "Waktu pengambilan lokasi habis. Coba lagi.";
-            }
-
-            alert(pesan);
-            document.getElementById("distInfo").textContent = pesan;
-        },
-
-        {
-            enableHighAccuracy: true,
-            timeout: 15000,
-            maximumAge: 0
+const btnMyLoc = document.getElementById("btnMyLocation");
+if (btnMyLoc) {
+    btnMyLoc.addEventListener("click", () => {
+        if (!navigator.geolocation) {
+            alert("Browser tidak mendukung fitur lokasi.");
+            return;
         }
-    );
-});
 
+        const info = document.getElementById("distInfo");
+        if (info) info.textContent = "Sedang mengambil lokasi GPS...";
 
-// Hitung ulang saat kategori atau radius diubah
-document.getElementById("distCategory").addEventListener("change", runDistanceAnalysis);
-document.getElementById("distRadius").addEventListener("change", runDistanceAnalysis);
+        navigator.geolocation.getCurrentPosition(
+            position => {
+                const lat = position.coords.latitude;
+                const lng = position.coords.longitude;
+                const accuracy = position.coords.accuracy;
+                const myLatLng = L.latLng(lat, lng);
 
-// Hapus analisis
-document.getElementById("btnClearDist").addEventListener("click", () => {
-    stopPickMode();
-    originLatLng = null;
-    analysisLayer.clearLayers();
-    document.getElementById("distResult").innerHTML = "";
-    document.getElementById("distInfo").textContent = 'Klik "Pilih titik di peta" untuk memulai.';
-});
+                if (myLocationMarker) map.removeLayer(myLocationMarker);
+                if (myLocationAccuracy) map.removeLayer(myLocationAccuracy);
+
+                myLocationMarker = L.circleMarker(myLatLng, {
+                    radius: 9, color: "#ffffff", weight: 3, fillColor: "#2563eb", fillOpacity: 1
+                }).addTo(map);
+
+                myLocationMarker.bindPopup(`
+                    <strong>📍 Lokasi Saya</strong><br>
+                    Latitude: ${lat.toFixed(6)}<br>
+                    Longitude: ${lng.toFixed(6)}<br>
+                    Akurasi: ${Math.round(accuracy)} meter
+                `).openPopup();
+
+                myLocationAccuracy = L.circle(myLatLng, {
+                    radius: accuracy, color: "#2563eb", weight: 1, fillColor: "#3b82f6", fillOpacity: 0.12
+                }).addTo(map);
+
+                map.setView(myLatLng, 16);
+                setOrigin(myLatLng);
+
+                if (info) info.textContent = `Lokasi berhasil ditemukan. Akurasi GPS ±${Math.round(accuracy)} meter.`;
+            },
+            error => {
+                let pesan = "Lokasi tidak dapat ditemukan.";
+                if (error.code === 1) pesan = "Izin lokasi ditolak.";
+                alert(pesan);
+                if (info) info.textContent = pesan;
+            },
+            { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+        );
+    });
+}
+
+const distCatEl = document.getElementById("distCategory");
+if (distCatEl) distCatEl.addEventListener("change", runDistanceAnalysis);
+const distRadEl = document.getElementById("distRadius");
+if (distRadEl) distRadEl.addEventListener("change", runDistanceAnalysis);
+
+const btnClearDist = document.getElementById("btnClearDist");
+if (btnClearDist) {
+    btnClearDist.addEventListener("click", () => {
+        stopPickMode();
+        originLatLng = null;
+        analysisLayer.clearLayers();
+        const res = document.getElementById("distResult");
+        if (res) res.innerHTML = "";
+        const info = document.getElementById("distInfo");
+        if (info) info.textContent = 'Klik "Pilih titik di peta" untuk memulai.';
+    });
+}
+
 // ---------- Peta Tematik Kecamatan ----------
 map.createPane("tematik");
-map.getPane("tematik").style.zIndex = 340; // di bawah garis batas (350) dan marker
+map.getPane("tematik").style.zIndex = 340;
 
 const THEME_COLORS = {
     Sekolah:    ["#dbeafe", "#93c5fd", "#3b82f6", "#1d4ed8", "#1e3a8a"],
@@ -749,6 +977,7 @@ function renderThematic(metric) {
 
 function renderThemeTable() {
     const body = document.getElementById("themeTableBody");
+    if (!body) return;
     body.innerHTML = "";
     Object.entries(kecCounts)
         .sort((a, b) => b[1].Total - a[1].Total)
@@ -764,7 +993,6 @@ Promise.all([
     fetch(CONFIG.boundaryKecamatanUrl).then(r => r.json())
 ]).then(([data, kec]) => {
     kecGeojson = kec;
-    // Hitung jumlah objek per kecamatan dari kolom "Kecamatan"
     (data.features || []).forEach(f => {
         const p = f.properties || {};
         const nama = pick(p, "Kecamatan", "KECAMATAN");
@@ -777,14 +1005,15 @@ Promise.all([
     renderThemeTable();
 }).catch(err => console.error("Peta tematik gagal dimuat:", err));
 
-document.getElementById("themeMetric").addEventListener("change", e => renderThematic(e.target.value));
+const themeMetricEl = document.getElementById("themeMetric");
+if (themeMetricEl) themeMetricEl.addEventListener("change", e => renderThematic(e.target.value));
+
 // ---------- Analisis Persebaran ----------
 const spreadLayer = L.layerGroup().addTo(map);
 const SPREAD_COLORS = { Sekolah: "#2563eb", Pariwisata: "#f97316" };
-let spreadData = null;       // semua titik dari GeoJSON
-let spreadKecAreas = {};     // luas per kecamatan (km2, perkiraan)
+let spreadData = null;
+let spreadKecAreas = {};
 
-// Luas poligon (derajat^2) -> km2, perkiraan pada lintang Kotamobagu
 function polygonAreaKm2(feature) {
     const ring = feature.geometry.coordinates[0];
     let sum = 0;
@@ -813,15 +1042,18 @@ function barsHtml(counts, color, suffix) {
 }
 
 function runSpreadAnalysis() {
-    const cat = document.getElementById("spreadCategory").value;
+    const catEl = document.getElementById("spreadCategory");
+    if (!catEl) return;
+    const cat = catEl.value;
     const subBox = document.getElementById("spreadSub");
     const kecBox = document.getElementById("spreadKec");
     const summary = document.getElementById("spreadSummary");
     spreadLayer.clearLayers();
 
     if (cat === "none" || !spreadData) {
-        subBox.innerHTML = ""; kecBox.innerHTML = "";
-        summary.textContent = "Pilih kategori untuk melihat analisis.";
+        if (subBox) subBox.innerHTML = "";
+        if (kecBox) kecBox.innerHTML = "";
+        if (summary) summary.textContent = "Pilih kategori untuk melihat analisis.";
         return;
     }
 
@@ -831,22 +1063,24 @@ function runSpreadAnalysis() {
     const subCounts = countBy(items, f => pick(f.properties, "Sub_Katego", "SUB_KAT") || "Tidak diketahui");
     const kecCountsCat = countBy(items, f => pick(f.properties, "Kecamatan", "KECAMATAN") || "Tidak diketahui");
 
-    subBox.innerHTML = barsHtml(subCounts, color);
-    kecBox.innerHTML = barsHtml(kecCountsCat, color, (label, val) => {
+    if (subBox) subBox.innerHTML = barsHtml(subCounts, color);
+    if (kecBox) kecBox.innerHTML = barsHtml(kecCountsCat, color, (label, val) => {
         const area = spreadKecAreas[label];
         return area ? ` <span class="spread-note">(${(val / area).toFixed(2)}/km²)</span>` : "";
     });
 
-    // Kesimpulan otomatis
     const topKec = Object.entries(kecCountsCat).sort((a, b) => b[1] - a[1]);
     const topSub = Object.entries(subCounts).sort((a, b) => b[1] - a[1]);
-    summary.textContent =
-        `Total ${items.length} objek ${cat.toLowerCase()}. Terbanyak di ${topKec[0][0]} (${topKec[0][1]} objek), ` +
-        `paling sedikit di ${topKec[topKec.length - 1][0]} (${topKec[topKec.length - 1][1]}). ` +
-        `Subkategori dominan: ${topSub[0][0]} (${topSub[0][1]}).`;
 
-    // Pusat persebaran (mean center) dan standard distance
-    if (document.getElementById("spreadCenter").checked && items.length > 0) {
+    if (summary && topKec.length > 0 && topSub.length > 0) {
+        summary.textContent =
+            `Total ${items.length} objek ${cat.toLowerCase()}. Terbanyak di ${topKec[0][0]} (${topKec[0][1]} objek), ` +
+            `paling sedikit di ${topKec[topKec.length - 1][0]} (${topKec[topKec.length - 1][1]}). ` +
+            `Subkategori dominan: ${topSub[0][0]} (${topSub[0][1]}).`;
+    }
+
+    const spreadCenterEl = document.getElementById("spreadCenter");
+    if (spreadCenterEl && spreadCenterEl.checked && items.length > 0) {
         const pts = items.map(f => L.latLng(f.geometry.coordinates[1], f.geometry.coordinates[0]));
         const meanLat = pts.reduce((s, p) => s + p.lat, 0) / pts.length;
         const meanLng = pts.reduce((s, p) => s + p.lng, 0) / pts.length;
@@ -862,7 +1096,7 @@ function runSpreadAnalysis() {
             radius: stdDist, color: color, weight: 2, dashArray: "8 6", fillOpacity: 0.06
         }).bindTooltip(`Standard distance: ${formatJarak(stdDist)}`).addTo(spreadLayer);
 
-        summary.textContent += ` Standard distance: ${formatJarak(stdDist)}.`;
+        if (summary) summary.textContent += ` Standard distance: ${formatJarak(stdDist)}.`;
         map.fitBounds(ring.getBounds(), { padding: [30, 30] });
     }
 }
@@ -878,9 +1112,12 @@ Promise.all([
     runSpreadAnalysis();
 }).catch(err => console.error("Analisis persebaran gagal dimuat:", err));
 
-document.getElementById("spreadCategory").addEventListener("change", runSpreadAnalysis);
-document.getElementById("spreadCenter").addEventListener("change", runSpreadAnalysis);
-// ---------- Analisis Buffer (1, 3, 5 km) ----------
+const spreadCatEl = document.getElementById("spreadCategory");
+if (spreadCatEl) spreadCatEl.addEventListener("change", runSpreadAnalysis);
+const spreadCentEl = document.getElementById("spreadCenter");
+if (spreadCentEl) spreadCentEl.addEventListener("change", runSpreadAnalysis);
+
+// ---------- Analisis Buffer ----------
 const bufferLayer = L.layerGroup().addTo(map);
 const BUFFER_RADII = [
     { r: 1000, color: "#16a34a", label: "1 km" },
@@ -892,7 +1129,6 @@ let bufferPickMode = false;
 function runBuffer(latlng) {
     bufferLayer.clearLayers();
 
-    // Gambar dari yang terbesar agar lingkaran kecil tetap bisa disorot
     [...BUFFER_RADII].reverse().forEach(b => {
         L.circle(latlng, {
             radius: b.r, color: b.color, weight: 2, fillColor: b.color, fillOpacity: 0.07
@@ -903,29 +1139,31 @@ function runBuffer(latlng) {
         radius: 8, color: "#111827", weight: 2, fillColor: "#ffffff", fillOpacity: 1
     }).bindTooltip("Titik pusat buffer").addTo(bufferLayer);
 
-    // Jarak titik pusat ke setiap objek
     const dists = allFeatures.map(f => ({
         kat: f.properties._kat,
         d: map.distance(latlng, L.latLng(f.geometry.coordinates[1], f.geometry.coordinates[0]))
     }));
 
     const body = document.getElementById("bufferTableBody");
-    body.innerHTML = "";
-    let last = null;
-    BUFFER_RADII.forEach(b => {
-        const sek = dists.filter(x => x.kat === "Sekolah" && x.d <= b.r).length;
-        const par = dists.filter(x => x.kat === "Pariwisata" && x.d <= b.r).length;
-        last = { sek, par };
-        const tr = document.createElement("tr");
-        tr.innerHTML =
-            `<td><span class="buf-dot" style="background:${b.color}"></span>${b.label}</td>` +
-            `<td>${sek}</td><td>${par}</td><td>${sek + par}</td>`;
-        body.appendChild(tr);
-    });
+    if (body) {
+        body.innerHTML = "";
+        let last = null;
+        BUFFER_RADII.forEach(b => {
+            const sek = dists.filter(x => x.kat === "Sekolah" && x.d <= b.r).length;
+            const par = dists.filter(x => x.kat === "Pariwisata" && x.d <= b.r).length;
+            last = { sek, par };
+            const tr = document.createElement("tr");
+            tr.innerHTML =
+                `<td><span class="buf-dot" style="background:${b.color}"></span>${b.label}</td>` +
+                `<td>${sek}</td><td>${par}</td><td>${sek + par}</td>`;
+            body.appendChild(tr);
+        });
 
-    document.getElementById("bufferInfo").textContent =
-        `Dalam radius 5 km terdapat ${last.sek} sekolah dan ${last.par} objek pariwisata ` +
-        `(jumlah bersifat kumulatif).`;
+        const bufInfo = document.getElementById("bufferInfo");
+        if (bufInfo && last) {
+            bufInfo.textContent = `Dalam radius 5 km terdapat ${last.sek} sekolah dan ${last.par} objek pariwisata.`;
+        }
+    }
 
     map.fitBounds(L.circle(latlng, { radius: 5000 }).getBounds(), { padding: [30, 30] });
 }
@@ -935,15 +1173,16 @@ function stopBufferPick() {
     map.getContainer().style.cursor = "";
 }
 
-document.getElementById("btnBufferPick").addEventListener("click", () => {
-    stopPickMode();            // matikan mode pilih titik milik Analisis Jarak
-    bufferPickMode = true;
-    map.getContainer().style.cursor = "crosshair";
-    document.getElementById("bufferInfo").textContent = "Klik satu titik di peta...";
-});
-
-// Jika tombol pilih titik Analisis Jarak ditekan, batalkan mode buffer
-document.getElementById("btnPickPoint").addEventListener("click", () => { bufferPickMode = false; });
+const btnBufPick = document.getElementById("btnBufferPick");
+if (btnBufPick) {
+    btnBufPick.addEventListener("click", () => {
+        stopPickMode();
+        bufferPickMode = true;
+        map.getContainer().style.cursor = "crosshair";
+        const info = document.getElementById("bufferInfo");
+        if (info) info.textContent = "Klik satu titik di peta...";
+    });
+}
 
 map.on("click", e => {
     if (!bufferPickMode) return;
@@ -951,31 +1190,40 @@ map.on("click", e => {
     runBuffer(e.latlng);
 });
 
-document.getElementById("btnBufferMyLoc").addEventListener("click", () => {
-    if (!navigator.geolocation) {
-        alert("Browser tidak mendukung geolokasi.");
-        return;
-    }
-    navigator.geolocation.getCurrentPosition(
-        pos => runBuffer(L.latLng(pos.coords.latitude, pos.coords.longitude)),
-        () => alert("Lokasi tidak dapat diambil. Izinkan akses lokasi di browser.")
-    );
-});
+const btnBufLoc = document.getElementById("btnBufferMyLoc");
+if (btnBufLoc) {
+    btnBufLoc.addEventListener("click", () => {
+        if (!navigator.geolocation) {
+            alert("Browser tidak mendukung geolokasi.");
+            return;
+        }
+        navigator.geolocation.getCurrentPosition(
+            pos => runBuffer(L.latLng(pos.coords.latitude, pos.coords.longitude)),
+            () => alert("Lokasi tidak dapat diambil.")
+        );
+    });
+}
 
-document.getElementById("btnBufferClear").addEventListener("click", () => {
-    stopBufferPick();
-    bufferLayer.clearLayers();
-    document.getElementById("bufferTableBody").innerHTML = "";
-    document.getElementById("bufferInfo").textContent = "Pilih titik untuk membuat buffer 1, 3, dan 5 km.";
-});
-// ---------- Informasi Rute (OSRM) ----------
+const btnBufClear = document.getElementById("btnBufferClear");
+if (btnBufClear) {
+    btnBufClear.addEventListener("click", () => {
+        stopBufferPick();
+        bufferLayer.clearLayers();
+        const body = document.getElementById("bufferTableBody");
+        if (body) body.innerHTML = "";
+        const info = document.getElementById("bufferInfo");
+        if (info) info.textContent = "Pilih titik untuk membuat buffer 1, 3, dan 5 km.";
+    });
+}
+
+// ---------- Informasi Rute ----------
 const routeLayer = L.layerGroup().addTo(map);
 const OSRM_URL = "https://router.project-osrm.org/route/v1/driving/";
 let routeTargets = [];
 let routeOrigin = null;
 let routeDestIdx = -1;
 let routePickMode = false;
-let routeReq = 0; // penanda permintaan terbaru agar hasil lama tidak menimpa
+let routeReq = 0;
 
 function formatDurasi(sec) {
     const m = Math.max(1, Math.round(sec / 60));
@@ -1012,19 +1260,19 @@ function updateRoute() {
     const stepsBox = document.getElementById("routeSteps");
     const gmaps = document.getElementById("routeGmaps");
     routeLayer.clearLayers();
-    stepsBox.innerHTML = "";
-    gmaps.hidden = true;
+    if (stepsBox) stepsBox.innerHTML = "";
+    if (gmaps) gmaps.hidden = true;
 
     if (!routeOrigin && routeDestIdx < 0) {
-        info.textContent = "Pilih titik awal dan tujuan untuk melihat rute.";
+        if (info) info.textContent = "Pilih titik awal dan tujuan untuk melihat rute.";
         return;
     }
     if (!routeOrigin) {
-        info.textContent = "Tujuan: " + routeTargets[routeDestIdx].name + ". Sekarang pilih titik awal.";
+        if (info && routeTargets[routeDestIdx]) info.textContent = "Tujuan: " + routeTargets[routeDestIdx].name + ". Sekarang pilih titik awal.";
         return;
     }
     if (routeDestIdx < 0) {
-        info.textContent = "Titik awal sudah dipilih. Sekarang pilih tujuan.";
+        if (info) info.textContent = "Titik awal sudah dipilih. Sekarang pilih tujuan.";
         L.circleMarker(routeOrigin, { radius: 8, color: "#166534", fillColor: "#22c55e", fillOpacity: 1 })
             .bindTooltip("Titik awal").addTo(routeLayer);
         return;
@@ -1032,7 +1280,7 @@ function updateRoute() {
 
     const dest = routeTargets[routeDestIdx];
     const myReq = ++routeReq;
-    info.textContent = "Mencari rute...";
+    if (info) info.textContent = "Mencari rute...";
 
     const url = OSRM_URL + routeOrigin.lng + "," + routeOrigin.lat + ";" +
         dest.latlng.lng + "," + dest.latlng.lat +
@@ -1041,7 +1289,7 @@ function updateRoute() {
     fetch(url)
         .then(r => r.json())
         .then(data => {
-            if (myReq !== routeReq) return; // sudah ada permintaan yang lebih baru
+            if (myReq !== routeReq) return;
             if (data.code !== "Ok" || !data.routes || !data.routes.length) {
                 throw new Error(data.code || "Rute tidak ditemukan");
             }
@@ -1056,30 +1304,32 @@ function updateRoute() {
             L.circleMarker(dest.latlng, { radius: 8, color: "#991b1b", fillColor: "#ef4444", fillOpacity: 1 })
                 .bindTooltip("Tujuan: " + dest.name).addTo(routeLayer);
 
-            info.textContent = "Rute ke " + dest.name + ": " + formatJarak(route.distance) +
-                ", perkiraan " + formatDurasi(route.duration) + " (kendaraan).";
+            if (info) info.textContent = "Rute ke " + dest.name + ": " + formatJarak(route.distance) +
+                ", perkiraan " + formatDurasi(route.duration) + ".";
 
-            (route.legs[0].steps || []).forEach(s => {
-                const li = document.createElement("li");
-                li.textContent = stepText(s) + (s.distance ? " (" + formatJarak(s.distance) + ")" : "");
-                stepsBox.appendChild(li);
-            });
+            if (stepsBox) {
+                (route.legs[0].steps || []).forEach(s => {
+                    const li = document.createElement("li");
+                    li.textContent = stepText(s) + (s.distance ? " (" + formatJarak(s.distance) + ")" : "");
+                    stepsBox.appendChild(li);
+                });
+            }
 
-            gmaps.href = "https://www.google.com/maps/dir/?api=1&origin=" +
-                routeOrigin.lat + "," + routeOrigin.lng +
-                "&destination=" + dest.latlng.lat + "," + dest.latlng.lng + "&travelmode=driving";
-            gmaps.hidden = false;
+            if (gmaps) {
+                gmaps.href = "https://www.google.com/maps/dir/?api=1&origin=" +
+                    routeOrigin.lat + "," + routeOrigin.lng +
+                    "&destination=" + dest.latlng.lat + "," + dest.latlng.lng + "&travelmode=driving";
+                gmaps.hidden = false;
+            }
 
             map.fitBounds(line.getBounds(), { padding: [40, 40] });
         })
         .catch(err => {
             if (myReq !== routeReq) return;
-            console.error(err);
-            info.textContent = "Rute tidak dapat dimuat (" + err.message + "). Periksa koneksi lalu coba lagi.";
+            if (info) info.textContent = "Rute tidak dapat dimuat. Periksa koneksi lalu coba lagi.";
         });
 }
 
-// Isi dropdown tujuan dari data
 fetch(CONFIG.dataUrl)
     .then(r => r.json())
     .then(data => {
@@ -1090,27 +1340,28 @@ fetch(CONFIG.dataUrl)
         })).sort((a, b) => a.name.localeCompare(b.name, "id"));
 
         const sel = document.getElementById("routeDest");
-        routeTargets.forEach((t, i) => {
-            const o = document.createElement("option");
-            o.value = String(i);
-            o.textContent = t.name + " (" + t.kat + ")";
-            sel.appendChild(o);
-        });
+        if (sel) {
+            routeTargets.forEach((t, i) => {
+                const o = document.createElement("option");
+                o.value = String(i);
+                o.textContent = t.name + " (" + t.kat + ")";
+                sel.appendChild(o);
+            });
+        }
     })
     .catch(err => console.error("Daftar tujuan rute gagal dimuat:", err));
 
-// Tombol dan input
-document.getElementById("btnRoutePick").addEventListener("click", () => {
-    stopPickMode();
-    bufferPickMode = false;
-    routePickMode = true;
-    map.getContainer().style.cursor = "crosshair";
-    document.getElementById("routeInfo").textContent = "Klik titik awal di peta...";
-});
-
-// Batalkan mode pilih titik rute jika fitur lain mulai memilih titik
-document.getElementById("btnPickPoint").addEventListener("click", () => { routePickMode = false; });
-document.getElementById("btnBufferPick").addEventListener("click", () => { routePickMode = false; });
+const btnRoutePick = document.getElementById("btnRoutePick");
+if (btnRoutePick) {
+    btnRoutePick.addEventListener("click", () => {
+        stopPickMode();
+        bufferPickMode = false;
+        routePickMode = true;
+        map.getContainer().style.cursor = "crosshair";
+        const info = document.getElementById("routeInfo");
+        if (info) info.textContent = "Klik titik awal di peta...";
+    });
+}
 
 map.on("click", e => {
     if (!routePickMode) return;
@@ -1120,68 +1371,48 @@ map.on("click", e => {
     updateRoute();
 });
 
-document.getElementById("btnRouteMyLoc").addEventListener("click", () => {
-    if (!navigator.geolocation) {
-        alert("Browser tidak mendukung geolokasi.");
-        return;
-    }
-    navigator.geolocation.getCurrentPosition(
-        pos => { routeOrigin = L.latLng(pos.coords.latitude, pos.coords.longitude); updateRoute(); },
-        () => alert("Lokasi tidak dapat diambil. Izinkan akses lokasi di browser.")
-    );
-});
-
-document.getElementById("routeDest").addEventListener("change", e => {
-    routeDestIdx = e.target.value === "" ? -1 : Number(e.target.value);
-    updateRoute();
-});
-
-document.getElementById("btnRouteClear").addEventListener("click", () => {
-    routePickMode = false;
-    map.getContainer().style.cursor = "";
-    routeOrigin = null;
-    routeDestIdx = -1;
-    routeReq++;
-    document.getElementById("routeDest").value = "";
-    updateRoute();
-});
-
-// Tombol "Rute ke sini" di setiap popup marker
-map.on("popupopen", e => {
-    const el = e.popup.getElement();
-    if (!el || el.querySelector(".route-btn")) return;
-    const box = el.querySelector(".popup");
-    if (!box) return;
-
-    const ll = e.popup.getLatLng();
-    const idx = routeTargets.findIndex(t => map.distance(t.latlng, ll) < 3);
-    if (idx < 0) return;
-
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "btn route-btn";
-    btn.textContent = "Rute ke sini";
-    btn.addEventListener("click", () => {
-        routeDestIdx = idx;
-        document.getElementById("routeDest").value = String(idx);
-        map.closePopup();
-        if (panel.classList.contains("is-collapsed")) {   // buka panel di layar kecil
-            panel.classList.remove("is-collapsed");
-            toggle.setAttribute("aria-expanded", "true");
-            setTimeout(() => map.invalidateSize(), 200);
+const btnRouteLoc = document.getElementById("btnRouteMyLoc");
+if (btnRouteLoc) {
+    btnRouteLoc.addEventListener("click", () => {
+        if (!navigator.geolocation) {
+            alert("Browser tidak mendukung geolokasi.");
+            return;
         }
+        navigator.geolocation.getCurrentPosition(
+            pos => { routeOrigin = L.latLng(pos.coords.latitude, pos.coords.longitude); updateRoute(); },
+            () => alert("Lokasi tidak dapat diambil.")
+        );
+    });
+}
+
+const routeDestEl = document.getElementById("routeDest");
+if (routeDestEl) {
+    routeDestEl.addEventListener("change", e => {
+        routeDestIdx = e.target.value === "" ? -1 : Number(e.target.value);
         updateRoute();
     });
-    box.appendChild(btn);
-    e.popup.update();
-});
+}
 
+const btnRouteClear = document.getElementById("btnRouteClear");
+if (btnRouteClear) {
+    btnRouteClear.addEventListener("click", () => {
+        routePickMode = false;
+        map.getContainer().style.cursor = "";
+        routeOrigin = null;
+        routeDestIdx = -1;
+        routeReq++;
+        if (routeDestEl) routeDestEl.value = "";
+        updateRoute();
+    });
+}
+
+// Chart.js
+let chartSekolahInst = null;
+let chartPariwisataInst = null;
+let chartPerbandinganInst = null;
 
 function updateDashboardCharts() {
-    if (typeof Chart === "undefined") {
-        console.error("Chart.js belum berhasil dimuat.");
-        return;
-    }
+    if (typeof Chart === "undefined") return;
 
     const dataKecamatan = {};
 
@@ -1191,99 +1422,111 @@ function updateDashboardCharts() {
         const kecamatan = pick(p, "Kecamatan", "KECAMATAN") || "Tidak diketahui";
 
         if (!dataKecamatan[kecamatan]) {
-            dataKecamatan[kecamatan] = {
-                sekolah: 0,
-                pariwisata: 0
-            };
+            dataKecamatan[kecamatan] = { sekolah: 0, pariwisata: 0 };
         }
 
-        if (kategori === "Sekolah") {
-            dataKecamatan[kecamatan].sekolah++;
-        } else if (kategori === "Pariwisata") {
-            dataKecamatan[kecamatan].pariwisata++;
-        }
+        if (kategori === "Sekolah") dataKecamatan[kecamatan].sekolah++;
+        else if (kategori === "Pariwisata") dataKecamatan[kecamatan].pariwisata++;
     });
 
     const labels = Object.keys(dataKecamatan).sort();
-
     const jumlahSekolah = labels.map(k => dataKecamatan[k].sekolah);
     const jumlahPariwisata = labels.map(k => dataKecamatan[k].pariwisata);
 
-    // Grafik sekolah berdasarkan kecamatan
-    new Chart(document.getElementById("chartSekolah"), {
-        type: "bar",
-        data: {
-            labels,
-            datasets: [{
-                label: "Jumlah Sekolah",
-                data: jumlahSekolah
-            }]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false
-        }
-    });
+    if (chartSekolahInst) chartSekolahInst.destroy();
+    if (chartPariwisataInst) chartPariwisataInst.destroy();
+    if (chartPerbandinganInst) chartPerbandinganInst.destroy();
 
-    // Grafik pariwisata berdasarkan kecamatan
-    new Chart(document.getElementById("chartPariwisata"), {
-        type: "doughnut",
-        data: {
-            labels,
-            datasets: [{
-                label: "Jumlah Pariwisata",
-                data: jumlahPariwisata
-            }]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false
-        }
-    });
+    const isDark = document.body.classList.contains("dark-mode");
+    const textColor = isDark ? "#f8fafc" : "#334155";
+    const gridColor = isDark ? "#334155" : "#e2e8f0";
 
-    // Grafik perbandingan
-    new Chart(document.getElementById("chartPerbandingan"), {
-        type: "bar",
-        data: {
-            labels,
-            datasets: [
-                {
-                    label: "Sekolah",
-                    data: jumlahSekolah
-                },
-                {
-                    label: "Pariwisata",
-                    data: jumlahPariwisata
-                }
-            ]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false
-        }
-    });
+    const elSekolah = document.getElementById("chartSekolah");
+    if (elSekolah) {
+        chartSekolahInst = new Chart(elSekolah, {
+            type: "bar",
+            data: {
+                labels,
+                datasets: [{ label: "Jumlah Sekolah", data: jumlahSekolah, backgroundColor: "#2563eb", borderRadius: 6 }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { labels: { color: textColor } } },
+                scales: { x: { ticks: { color: textColor }, grid: { color: gridColor } }, y: { ticks: { color: textColor }, grid: { color: gridColor } } }
+            }
+        });
+    }
 
-    // Ranking kecamatan berdasarkan jumlah fasilitas
+    const elPariwisata = document.getElementById("chartPariwisata");
+    if (elPariwisata) {
+        chartPariwisataInst = new Chart(elPariwisata, {
+            type: "doughnut",
+            data: {
+                labels,
+                datasets: [{ label: "Jumlah Pariwisata", data: jumlahPariwisata, backgroundColor: ["#f97316", "#06b6d4", "#10b981", "#8b5cf6", "#ec4899", "#3b82f6"] }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { labels: { color: textColor } } }
+            }
+        });
+    }
+
+    const elPerbandingan = document.getElementById("chartPerbandingan");
+    if (elPerbandingan) {
+        chartPerbandinganInst = new Chart(elPerbandingan, {
+            type: "bar",
+            data: {
+                labels,
+                datasets: [
+                    { label: "Sekolah", data: jumlahSekolah, backgroundColor: "#2563eb", borderRadius: 6 },
+                    { label: "Pariwisata", data: jumlahPariwisata, backgroundColor: "#f97316", borderRadius: 6 }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { labels: { color: textColor } } },
+                scales: { x: { ticks: { color: textColor }, grid: { color: gridColor } }, y: { ticks: { color: textColor }, grid: { color: gridColor } } }
+            }
+        });
+    }
+
     const ranking = labels
-        .map(k => ({
-            nama: k,
-            total: dataKecamatan[k].sekolah + dataKecamatan[k].pariwisata
-        }))
+        .map(k => ({ nama: k, total: dataKecamatan[k].sekolah + dataKecamatan[k].pariwisata }))
         .sort((a, b) => b.total - a.total);
 
     const rankingElement = document.getElementById("rankingKecamatan");
+    if (rankingElement) {
+        rankingElement.innerHTML = "";
+        const maxTotal = ranking.length > 0 ? ranking[0].total : 1;
 
-    rankingElement.innerHTML = "";
+        ranking.forEach((item, index) => {
+            const li = document.createElement("li");
+            const pct = Math.round((item.total / maxTotal) * 100);
+            let rankBadgeText = String(index + 1);
+            if (index === 0) rankBadgeText = "🥇";
+            else if (index === 1) rankBadgeText = "🥈";
+            else if (index === 2) rankBadgeText = "🥉";
 
-    ranking.forEach(item => {
-        const li = document.createElement("li");
-        li.textContent = `${item.nama}: ${item.total} fasilitas`;
-        rankingElement.appendChild(li);
-    });
+            li.innerHTML = `
+                <div class="rank-badge">${rankBadgeText}</div>
+                <div class="rank-info">
+                    <span>${escapeHtml(item.nama)}</span>
+                    <span class="rank-count">${item.total} Fasilitas</span>
+                </div>
+                <div style="position:absolute;left:0;bottom:0;top:0;width:${pct}%;background:rgba(37,99,235,0.07);z-index:1;pointer-events:none;border-radius:var(--radius-md);"></div>
+            `;
+            rankingElement.appendChild(li);
+        });
+    }
 }
-// ---------- Filter Kecamatan ----------
+
 function populateKecamatanFilter() {
     const sel = document.getElementById("kecFilter");
+    if (!sel) return;
     const names = [...new Set(
         allFeatures
             .map(f => pick(f.properties, "Kecamatan", "KECAMATAN"))
@@ -1299,50 +1542,21 @@ function populateKecamatanFilter() {
     });
 }
 
-document.getElementById("kecFilter").addEventListener("change", e => {
-    currentKecamatan = e.target.value;
-    renderMarkers();
+const kecFilterEl = document.getElementById("kecFilter");
+if (kecFilterEl) {
+    kecFilterEl.addEventListener("change", e => {
+        currentKecamatan = e.target.value;
+        renderMarkers();
 
-    const pts = allFeatures
-        .filter(f => currentKecamatan === "Semua" ||
-            pick(f.properties, "Kecamatan", "KECAMATAN") === currentKecamatan)
-        .map(f => [f.geometry.coordinates[1], f.geometry.coordinates[0]]);
-    if (pts.length) map.fitBounds(L.latLngBounds(pts), { padding: [30, 30], maxZoom: 16 });
-});
-
-document.getElementById("resetView").addEventListener("click", () => {
-    currentCategory = "Semua";
-    currentKecamatan = "Semua";
-    searchText = "";
-
-    // Reset pilihan kategori
-    document.querySelectorAll('input[name="kategori"]').forEach(radio => {
-        radio.checked = radio.value === "Semua";
+        const pts = allFeatures
+            .filter(f => currentKecamatan === "Semua" ||
+                pick(f.properties, "Kecamatan", "KECAMATAN") === currentKecamatan)
+            .map(f => [f.geometry.coordinates[1], f.geometry.coordinates[0]]);
+        if (pts.length) map.fitBounds(L.latLngBounds(pts), { padding: [30, 30], maxZoom: 16 });
     });
+}
 
-    // Reset pencarian
-    document.getElementById("searchInput").value = "";
-
-    // Reset filter kecamatan
-    document.getElementById("kecFilter").value = "Semua";
-
-    // Tampilkan kembali semua marker
-    applyCategoryToMap();
-    renderMarkers();
-
-    // Kembali ke posisi awal
-    if (homeBounds) {
-        map.fitBounds(homeBounds, {
-            padding: [30, 30]
-        });
-    } else {
-        map.setView(CONFIG.center, CONFIG.zoom);
-    }
-});
-/* =====================================
-   DARK MODE WEBGIS
-   ===================================== */
-
+// Dark Mode
 const darkModeToggle = document.getElementById("darkModeToggle");
 
 function setDarkMode(enabled) {
@@ -1350,20 +1564,19 @@ function setDarkMode(enabled) {
 
     if (darkModeToggle) {
         darkModeToggle.textContent = enabled ? "☀️" : "🌙";
-
-        darkModeToggle.title = enabled
-            ? "Aktifkan mode terang"
-            : "Aktifkan mode gelap";
+        darkModeToggle.title = enabled ? "Aktifkan mode terang" : "Aktifkan mode gelap";
     }
 
     localStorage.setItem("darkMode", enabled ? "true" : "false");
+
+    if (allFeatures && allFeatures.length > 0) {
+        updateDashboardCharts();
+    }
 }
 
 if (darkModeToggle) {
     darkModeToggle.addEventListener("click", function () {
-        const darkModeAktif =
-            document.body.classList.contains("dark-mode");
-
+        const darkModeAktif = document.body.classList.contains("dark-mode");
         setDarkMode(!darkModeAktif);
     });
 }
