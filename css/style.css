@@ -1,6 +1,7 @@
 /* ==========================================================
    WebGIS Sekolah & Pariwisata Kotamobagu - Stylesheet lengkap
    (menggabungkan layout dasar + tema modern dalam satu file)
+   VERSI PERBAIKAN TAMPILAN HP
    ========================================================== */
 
 :root {
@@ -45,6 +46,10 @@ body.dark-mode {
 /* ---------- Reset & dasar ---------- */
 *, *::before, *::after { box-sizing: border-box; }
 html, body { height: 100%; }
+/* PERBAIKAN: tinggi layar dinamis agar tidak tertutup toolbar browser HP */
+@supports (height: 100dvh) {
+    body { height: 100dvh; }
+}
 body {
     margin: 0;
     display: flex;
@@ -448,7 +453,8 @@ button.chip-btn.chip-pariwisata.active { background: #ea580c; border-color: #ea5
 /* ---------- Kontrol Leaflet, legenda, popup ---------- */
 .leaflet-container { font-family: inherit; background: var(--surface-3); }
 .leaflet-bar { border: 0 !important; border-radius: 14px !important; box-shadow: var(--shadow-md) !important; overflow: hidden; }
-.leaflet-bar a { color: var(--text-main); background: var(--surface); }
+/* PERBAIKAN: pakai background-color (bukan shorthand "background") agar ikon tombol tidak hilang */
+.leaflet-bar a { color: var(--text-main); background-color: var(--surface); }
 .leaflet-control-layers { background: var(--surface); color: var(--text-main); }
 .leaflet-control-layers, .legend, .theme-legend { border-radius: 18px !important; box-shadow: var(--shadow-lg) !important; border: 0 !important; }
 .legend, .theme-legend {
@@ -573,7 +579,8 @@ body.dark-mode .badge-pariwisata { color: #fdba74; }
 body.dark-mode .app-footer a { color: #5eead4; }
 
 /* ---------- Mode gelap: peta ---------- */
-body.dark-mode .leaflet-bar a:hover { background: var(--surface-2); }
+/* PERBAIKAN: background-color agar ikon tombol tetap tampil */
+body.dark-mode .leaflet-bar a:hover { background-color: var(--surface-2); }
 body.dark-mode .leaflet-control-layers-expanded { color: var(--text-main); }
 
 /* ---------- Tablet & ponsel ---------- */
@@ -612,7 +619,32 @@ body.dark-mode .leaflet-control-layers-expanded { color: var(--text-main); }
     .card { padding: 14px; }
 
     .map-top-bar { left: 10px; right: 10px; top: 10px; gap: 8px; }
-    .leaflet-top { margin-top: 104px; }
+
+    /* PERBAIKAN: kontrol kiri DAN kanan turun di bawah kotak pencarian.
+       Dua class dipakai agar menang atas ".leaflet-top.leaflet-right { margin-top: 0 }" */
+    .leaflet-top.leaflet-left,
+    .leaflet-top.leaflet-right { margin-top: 104px; }
+
+    /* PERBAIKAN: kontrol layer tidak terlalu besar di HP */
+    .leaflet-control-layers {
+        font-size: .74rem;
+        max-height: 38vh;
+        overflow-y: auto;
+        max-width: 190px;
+    }
+
+    /* PERBAIKAN: legenda dikecilkan di HP */
+    .legend, .theme-legend {
+        padding: 8px 10px;
+        font-size: .68rem;
+        line-height: 1.6;
+        max-width: 160px;
+    }
+    .legend h4, .theme-legend h4 { font-size: .72rem; }
+    .legend-icon { width: 14px; height: 18px; }
+    .legend-line { width: 16px; }
+    .leaflet-bottom.leaflet-right { margin-bottom: 4px; }
+
     .map-search-box, .map-search-box:focus-within { width: 100%; padding: 9px 14px; }
     .map-quick-chips { flex: 1; }
     button.chip-btn { padding: 7px 12px; font-size: .74rem; box-shadow: var(--shadow-sm); }
@@ -628,7 +660,12 @@ body.dark-mode .leaflet-control-layers-expanded { color: var(--text-main); }
 }
 
 @media (max-width: 520px) {
-    .map-floating-badge { display: none; }
+    /* PERBAIKAN: chip "Tampil: xx objek" sekarang tetap tampil di HP
+       (sebelumnya disembunyikan). Kontrol Leaflet diturunkan lebih jauh
+       karena bar atas bisa memakai 3 baris. */
+    .map-floating-badge { display: inline-flex; }
+    .leaflet-top.leaflet-left,
+    .leaflet-top.leaflet-right { margin-top: 150px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
