@@ -724,7 +724,12 @@ function processGeoJsonData(data) {
     applyCategoryToMap();
     renderMarkers();
 
-    const permalinkRestored = loadPermalink();
+    let permalinkRestored = false;
+    try {
+        permalinkRestored = loadPermalink();
+    } catch (e) {
+        console.warn("Permalink load error:", e);
+    }
 
     if (!permalinkRestored && allFeatures.length > 0) {
         const pts = allFeatures.map(f => [f.geometry.coordinates[1], f.geometry.coordinates[0]]);
@@ -732,30 +737,41 @@ function processGeoJsonData(data) {
         map.fitBounds(homeBounds, { padding: [30, 30] });
     }
 
+    setTimeout(() => map.invalidateSize(), 300);
+
     setupAutocomplete(searchInput, "searchDropdown");
     setupAutocomplete(mapSearchInput, "mapSearchDropdown");
 }
 
-fetch(CONFIG.dataUrl)
-    .then(response => {
-        if (!response.ok) {
-            throw new Error("Gagal memuat GeoJSON (" + response.status + ")");
-        }
-        return response.json();
-    })
-    .then(data => {
-        processGeoJsonData(data);
-    })
-    .catch(error => {
-        console.warn("Fetch GeoJSON gagal (mungkin membuka via file://), memuat data backup:", error);
-        if (window.GEOJSON_DATA) {
-            processGeoJsonData(window.GEOJSON_DATA);
-        } else {
-            showNotice(
-                "Data tidak dapat dimuat. Pastikan aplikasi dijalankan lewat Live Server / GitHub Pages atau pastikan data/sekolah_pariwisata.js ada."
-            );
-        }
-    });
+function loadGeoJsonData() {
+    if (window.GEOJSON_DATA && window.GEOJSON_DATA.features && window.GEOJSON_DATA.features.length > 0) {
+        processGeoJsonData(window.GEOJSON_DATA);
+        return;
+    }
+
+    fetch(CONFIG.dataUrl)
+        .then(response => {
+            if (!response.ok) {
+                throw new Error("Gagal memuat GeoJSON (" + response.status + ")");
+            }
+            return response.json();
+        })
+        .then(data => {
+            processGeoJsonData(data);
+        })
+        .catch(error => {
+            console.warn("Fetch GeoJSON gagal, menggunakan window.GEOJSON_DATA:", error);
+            if (window.GEOJSON_DATA) {
+                processGeoJsonData(window.GEOJSON_DATA);
+            } else {
+                showNotice(
+                    "Data tidak dapat dimuat. Pastikan aplikasi dijalankan lewat Live Server / GitHub Pages atau pastikan data/sekolah_pariwisata.js ada."
+                );
+            }
+        });
+}
+
+loadGeoJsonData();
 
 // ---------- Batas administrasi (opsional) ----------
 // Pane khusus agar poligon batas selalu di bawah marker (klik marker tidak terhalang)
