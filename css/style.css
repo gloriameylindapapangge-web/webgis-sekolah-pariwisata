@@ -923,6 +923,32 @@ body.dark-mode .app-header {
     background: #0f172a;
 }
 
+/* DARK MODE LEAFLET CONTROLS & LEGENDS FIX */
+body.dark-mode .leaflet-control-layers,
+body.dark-mode .legend,
+body.dark-mode .theme-legend {
+    background: rgba(30, 41, 59, 0.96) !important;
+    color: #f8fafc !important;
+    border-color: #334155 !important;
+}
+
+body.dark-mode .leaflet-control-layers label,
+body.dark-mode .legend-item,
+body.dark-mode .legend h4,
+body.dark-mode .theme-legend h4 {
+    color: #f8fafc !important;
+}
+
+body.dark-mode .leaflet-bar a {
+    background-color: #1e293b !important;
+    color: #f8fafc !important;
+    border-color: #334155 !important;
+}
+
+body.dark-mode .leaflet-bar a:hover {
+    background-color: #334155 !important;
+}
+
 /* ==========================================================
    MOBILE & TABLET RESPONSIVE OVERHAUL (TAMPILAN HP RAPI)
    ========================================================== */
